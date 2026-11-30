@@ -15,7 +15,7 @@ function makeStyle(){
   const z=(a,b,c,d)=>["interpolate",["exponential",1.6],["zoom"],12,a,14,b,16,c,18,d];
   const F=["Barlow Condensed SemiBold"],cls=n=>["==",["get","c"],n],le=n=>["<=",["get","c"],n];
   return {version:8,
-    sources:{roads:{type:"geojson",data:fc(roads),tolerance:.25,buffer:32},mah:{type:"geojson",data:mahFC()},mahL:{type:"geojson",data:mahLFC()},bld:{type:"geojson",data:G.bld||fc([]),tolerance:.2,buffer:8},oth:{type:"geojson",data:fc(oth)},othL:{type:"geojson",data:fc(othL)},
+    sources:{roads:{type:"geojson",data:fc(roads),tolerance:.25,buffer:32},mah:{type:"geojson",data:mahFC()},mahL:{type:"geojson",data:mahLFC()},bld:{type:"geojson",data:G.bld||fc([]),tolerance:.2,buffer:8},lmk:{type:"geojson",data:G.lmk||fc([]),tolerance:.05,buffer:16},oth:{type:"geojson",data:fc(oth)},othL:{type:"geojson",data:fc(othL)},
       fatih:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:D.fatih}}},
       lm:{type:"geojson",data:fc(lm)},wt:{type:"geojson",data:fc(wt)},poi:{type:"geojson",data:poiFC()},zones:{type:"geojson",data:fc([])},
       traffic:{type:"geojson",data:fc([])},route:{type:"geojson",data:fc([])},route2:{type:"geojson",data:fc([])},preview:{type:"geojson",data:fc([])},
@@ -36,6 +36,7 @@ function makeStyle(){
       {id:"r1",type:"line",source:"roads",filter:cls(1),layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#d69640","line-width":z(1,2.2,6,14)}},
       {id:"r0",type:"line",source:"roads",filter:cls(0),layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffc66e","line-width":z(1.3,2.6,6.6,15)}},
       {id:"bld",type:"fill-extrusion",source:"bld",minzoom:14.2,paint:{"fill-extrusion-color":["match",["get","c"],0,"#d8c6a6",1,"#c8ae88",2,"#e6dcc6",3,"#b9a68c","#c98f6e"],"fill-extrusion-height":["interpolate",["linear"],["zoom"],14.2,0,15,["get","h"]],"fill-extrusion-opacity":.93,"fill-extrusion-vertical-gradient":true}},
+      {id:"lmk",type:"fill-extrusion",source:"lmk",minzoom:12.8,paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","b"],"fill-extrusion-height":["interpolate",["linear"],["zoom"],12.8,0,13.6,["get","h"]],"fill-extrusion-opacity":.96,"fill-extrusion-vertical-gradient":true}},
       {id:"fog",type:"fill",source:"mah",filter:["==",["get","s"],0],paint:{"fill-color":"#04080e","fill-opacity":.66}},
       {id:"traffic",type:"line",source:"traffic",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ff4b3a","line-width":z(1.2,2.6,6.4,14),"line-opacity":.85}},
       {id:"trafficg",type:"line",source:"traffic",paint:{"line-color":"#ff4b3a","line-width":z(5,9,18,30),"line-blur":z(5,8,14,22),"line-opacity":.3}},

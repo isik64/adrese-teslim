@@ -95,14 +95,14 @@ function tunaJoin(){ if(S.couriers.some(c=>c.name==="Tuna")||S.couriers.length>=
 function spawnStory(kind,idx){ const T=(kind==="dft"?DFT:ILH)[idx]; let a=null,bd=1e18; for(const q of D.addr){ const d=dll(LL(q[0]),T.ll); if(d<bd){bd=d;a=q;} } const r=route(G.depot,a[0]); if(!r) return;
   const o={id:G.oid++,p:-1,k:"market",nm:kind==="dft"?"Dayının defteri":"İlhan'ın zarfı",pn:G.depot,dn:a[0],mh:a[2],addr:T.nm,mah:D.mah[a[2]].nm,pmah:"Aksaray",pst:"Dükkân",len:r.len,rt:r,pay:kind==="dft"?120:220,urgent:false,firsat:false,ct:false,hot:null,story:{kind,idx},state:"offer",born:S.t,life:1e9,pts:r.nodes.map(LL)};
   G.offers.push(o); addOfferMarker(o); SFX.alert(); toast(`Haritada özel iş: <b>${o.nm}</b> → ${T.nm}`,"gold"); ui(); }
-function afterDeliver(c,o){ reveal(o.mh); if(o.p>=0) reveal(D.pois[o.p].m); bookCheck(LL(o.dn)); if(o.story){ emit(o.story.kind); toast(`<b>${o.addr}</b> teslim aldı.`,"gold"); } }
+function afterDeliver(c,o){ reveal(o.mh); if(o.p>=0) reveal(D.pois[o.p].m); if(o.story){ emit(o.story.kind); toast(`<b>${o.addr}</b> teslim aldı.`,"gold"); } }
 const chReady=()=>{ const c=CH[S.st.ch]; return !!c&&c.obs.every(o=>{ const [a,b]=o.p(); return a>=b; }); };
 function chClaim(){ if(!chReady()) return; const c=CH[S.st.ch]; S.money+=c.r; S.earned+=c.r; S.st.ch++; bump(); SFX.chapter(); G.beatAt=S.t+3; save(1); chapterDlg(c.r); ui(); }
 function chapterDlg(r){ const i=S.st.ch,c=CH[i]; let h;
   if(c) h=`<div class="chap"><span class="lbl">${r?`Bölüm ödülü +₺${fmt(r)} · `:""}Bölüm ${i+1}</span><h2>${c.t}</h2><p>${c.x}</p><div class="obl">${c.obs.map(o=>`<div><i></i>${o.t}</div>`).join("")}</div></div><button class="btn" data-a="close">Devam et</button>`;
   else h=`<div class="chap"><span class="lbl">Bölüm ödülü +₺${fmt(r)} · Fatih tamamlandı</span><h2>Defter kapandı</h2><p>Dayının dükkânı artık senin şirketin. Hacer Abla'nın çorbası sıcak, Tuna'nın kaskı yerinde. Köprünün öbür ucunda yeni bir masa seni bekliyor: Beyoğlu.</p><div class="obl"><div><i></i>Sıradaki bölge hazırlanıyor</div></div></div><button class="btn" data-a="close">Fatih'te devam et</button>`;
   $("dlg").innerHTML=h; $("veil").classList.add("on"); }
-function goalInfo(){ const w=S.st.wait; if(w&&!pendingMsg()) return {t:`${WHO[w.who].n} cevabını bekliyor`,k:"tel",w:w.who,hot:1};
+function storyGoal(){ const w=S.st.wait; if(w&&!pendingMsg()) return {t:`${WHO[w.who].n} cevabını bekliyor`,k:"tel",w:w.who,hot:1};
   const c=CH[S.st.ch]; if(!c) return {t:"Fatih tamam · sıradaki bölge hazırlanıyor",k:"co"}; if(chReady()) return {t:`Bölüm ${S.st.ch+1} tamam · ödülü al`,k:"claim",hot:1};
   const o=c.obs.find(o=>{ const [a,b]=o.p(); return a<b; }),[a,b]=o.p(); return {t:o.t+(b>1?` · ${a}/${b}`:""),k:"co"}; }
 function chapterHtml(){ const i=S.st.ch,c=CH[i]; if(!c) return `<span class="lbl sect">Hikâye</span><p class="hint">Fatih bölümleri tamam. Beyoğlu hazırlanıyor.</p>`; const rd=chReady();
@@ -127,7 +127,7 @@ function threadHtml(w){ const th=S.st.th[w],vis=th.filter(m=>m[2]<=S.t),typing=v
 function openThread(w){ G.thread=w; S.st.un[w]=0; G.scrollB=true; setTab("tel"); ui(); }
 
 /* ================= keşif: sis ve İstanbul defteri ================= */
-function initSeen(){ if(!S.seen||S.seen.length!==D.mah.length){ const dep=LL(G.depot); S.seen=D.mah.map((m,i)=>(dll(m.c,dep)<950||(S.share&&S.share[i][0]>.2))?1:0); } if(!S.book) S.book={}; }
+function initSeen(){ S.seen=D.mah.map(()=>1); if(!S.book) S.book={}; }   // sis kaldırıldı: şehir baştan açık
 function reveal(m){ if(m<0||S.seen[m]) return; S.seen[m]=1; S.xp+=15; toast(`Yeni mahalle keşfedildi: <b>${D.mah[m].nm}</b>`,"good"); SFX.discover(); if(map&&map.getSource("mah")){ map.getSource("mah").setData(mahFC()); map.getSource("mahL").setData(mahLFC()); } }
 function mahLFC(){ return fc(D.mah.map((m,i)=>({type:"Feature",properties:{n:(S.seen&&!S.seen[i])?"?":m.nm.toLocaleUpperCase("tr-TR")},geometry:{type:"Point",coordinates:m.c}}))); }
 const BOOK=[
@@ -154,14 +154,14 @@ function genBuildings(){
     for(let i=0;i<p.length-1;i++){ const ax=X(LON[p[i]]),ay=Y(LAT[p[i]]),bx=X(LON[p[i+1]]),by=Y(LAT[p[i+1]]),L=Math.hypot(bx-ax,by-ay); if(L<13) continue; const ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux; let s=3.5;
       while(s<L-3.5){ const wd=8+rnd()*8; if(s+wd>L-2.5) break;
         for(const side of [1,-1]){ if(rnd()<.1) continue; const dp=8+rnd()*7,off=half+1.2+dp/2,cx=ax+ux*(s+wd/2)+nx*off*side,cy=ay+uy*(s+wd/2)+ny*off*side,rad=Math.min(wd,dp)/2;
-          if(near(cx,cy,wi,dp/2+4.5)||clash(cx,cy,rad*.9)) continue; const lon=ox+cx/MPERLON,lat=oy+cy/MPERLAT; if(!inF(lon,lat)) continue;
+          if(near(cx,cy,wi,dp/2+4.5)||clash(cx,cy,rad*.9)) continue; const lon=ox+cx/MPERLON,lat=oy+cy/MPERLAT; if(!inF(lon,lat)||lmBlocked(lon,lat)) continue;
           const k=bkey(cx,cy); let arr=bg.get(k); if(!arr) bg.set(k,arr=[]); arr.push(cx,cy,rad*.9);
           const hw=wd/2-.5,hd=dp/2,ring=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd],[-hw,-hd]].map(([a,b])=>[+(ox+(cx+ux*a+nx*b)/MPERLON).toFixed(6),+(oy+(cy+uy*a+ny*b)/MPERLAT).toFixed(6)]);
           fs.push({type:"Feature",properties:{h:Math.round(7+rnd()*9+(rnd()<.07?8+rnd()*12:0)),c:Math.floor(rnd()*5)},geometry:{type:"Polygon",coordinates:[ring]}}); }
         s+=wd+(rnd()<.18?3+rnd()*7:.6); } } });
   return fc(fs); }
 function skyExtra(d){ const n=1-d; map.setPaintProperty("fog","fill-color",mix("#04080e","#8b9199",d)); map.setPaintProperty("fog","fill-opacity",.66-.14*d);
-  map.setLight({anchor:"viewport",position:[1.4,215,38],color:mix("#3a4c80","#fff4dc",d),intensity:.2+.32*d}); map.setPaintProperty("bld","fill-extrusion-opacity",S.gfx===0?0:.93); }
-function pageFleetAll(){ return `<div class="seg two"><button class="${G.ft==="cs"?"on":""}" data-ft="cs">Kuryeler</button><button class="${G.ft==="ops"?"on":""}" data-ft="ops">Sevk kuralları</button></div>`+(G.ft==="ops"?pageOps():pageFleet()); }
+  map.setLight({anchor:"viewport",position:[1.4,215,38],color:mix("#3a4c80","#fff4dc",d),intensity:.2+.32*d}); map.setPaintProperty("bld","fill-extrusion-opacity",S.gfx===0?0:.93); map.setPaintProperty("lmk","fill-extrusion-opacity",S.gfx===0?0:.96); }
+function pageFleetOld(){ return `<div class="seg two"><button class="${G.ft==="cs"?"on":""}" data-ft="cs">Kuryeler</button><button class="${G.ft==="ops"?"on":""}" data-ft="ops">Sevk kuralları</button></div>`+(G.ft==="ops"?pageOps():pageFleet()); }
 function rivalCount(ri){ const l=level().l; return Math.max(1,2+(l>=4?1:0)+(l>=7?1:0)+(ri===0?(FL().defy?1:0)-(FL().expose?1:0):(FL().nosell?1:0))); }
 function syncRivals(){ G.rv=mkRivals(); }

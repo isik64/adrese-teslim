@@ -2,7 +2,28 @@
 
 Bu dosya, oyunun geliştirildiği uzun sohbetin özetidir. Yeni bir sohbette bu dosyayı ver; aynı şeyleri baştan anlatman gerekmesin.
 
-Son güncelleme: 30 Kasım 2026, gece.
+Son güncelleme: 30 Kasım 2026, gece (ikinci oturum: çekirdek değişti, bkz. 0. bölüm).
+
+---
+
+## 0. Son oturumda yapılanlar (8. bölümdeki öneri kullanıcı onayıyla kuruldu)
+
+Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki öneriyi onayladı, hikâye ve defter kısmını "saçma" buldu ve yerine ne konacağını bize bıraktı. 3B binaları beğendi; ünlü yapıların ve camilerin yakınlaşınca gerçeğini andırmasını istedi.
+
+**Yeni çekirdek döngü** (`src/js/08-filo.js`):
+- **Galeri** (yeni alt sekme): motosiklet ₺600, panelvan ₺2.400 (sv. 3), kamyonet ₺7.500 (sv. 5), kamyon ₺22.000 (sv. 8), tır ₺65.000 (sv. 11). Araç ayrı alınır.
+- **Kadro**: şoför ayrı işe alınır (A2, B, C, CE ehliyeti, SRC). Kurs: C, CE, SRC gerçek süreyle (3 ila 6 dakika). Araca şoför oturtma diyalogu var.
+- **İş panosu**: haritanın altında kaydırılan kartlar. Kart türleri: dağıtım ve toplama (panelvan; şehir içinde 4-7 durak), ilçe dışı (kamyonet), sanayi hattı (kamyon), uzun yol (tır). Kilitli bir üst kademe hep görünür (hedef olsun diye). Rakip bazen panodan iş kapar.
+- **Haritadan çıkan seferler**: araç gerçek yoldan bir çıkış kapısına gider (D-100, Sahil yolu, Edirnekapı, Atatürk Köprüsü), kaybolur, gerçek saatle bekler (kamyonet 7-14 dk, kamyon 30-60 dk, tır 2-7 sa), sayfa kapalıyken de ilerler. Dönünce kazanç **depoda tahsilat** bekler; depo işaretine ya da üstteki şeride dokunarak kasaya alınır.
+- **Ekspres motorlar** artık başta elle verilir. Ancak "sevk memuru" (₺1.200) tutulunca kendi iş alırlar; eski sevk kuralları onun altında.
+- **Kariyer basamakları** hikâyenin yerine geçti: 15 somut basamak (ilk teslimat, ikinci motor, kurye, panelvan, sevk memuru, kamyonet, SRC, kamyon, Gebze, tır, uzun yol). Üst şerit hep sıradakini gösterir, tamamlanınca ödül alınır.
+- **Kaldırılanlar (kod duruyor, arayüzden çıktı)**: Telefon sekmesi ve mesajlaşmalı hikâye, İstanbul defteri, sis. Karar kartları 7. basamaktan sonra açılır. Günlük defterin adı "Günlük hedefler" oldu; panelvan ve sefer hedefleri eklendi.
+
+**3B anıtlar** (`src/js/09-anitlar.js`, katman `lmk`): Sultanahmet (altı minare), Ayasofya (pembe gövde, payandalar, alçak kubbe), Süleymaniye, Fatih, Yeni Cami, Şehzade, Beyazıt, Nuruosmaniye, Mihrimah Sultan, Galata Kulesi, Kapalıçarşı (kubbe tarlası), Topkapı (Adalet Kulesi, Babüsselam), Bozdoğan Kemeri (iki katlı kemer), Galata Köprüsü kuleleri, kara surları (kuleli) ve Yedikule. Kubbe, üst üste küçülen halkalarla; minare de gövde, şerefe ve külahla çiziliyor. Konumlar elle girildi; Bozdoğan Kemeri'nin kırılma noktası yol verisindeki alt geçitten çıkarıldı. Üretilen bloklar anıtların yerine girmiyor.
+
+**Kayıt v3.** `S.couriers` artık araç listesi (`vt`, `dr` şoför kimliği, `run` süren iş). Şoförler `S.staff` içinde. Ayrıca `till` (depodaki tahsilat), `car` (kariyer basamağı), `cc` (iş türü sayaçları), `disp` (sevk memuru) alanları var. v2 kayıtlar `migrate3()` ile çevrilir: her kurye bir motor ve bir şoför olur, sevk memuru hazır gelir, geçilmiş basamaklar atlanır. Başsız tarayıcıda denendi.
+
+**Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---
 
@@ -135,6 +156,8 @@ src/js/04-harita-stili.js     MapLibre stili, katmanlar, motor simgesi
 src/js/05-oyun.js             kuryeler, siparişler, sevk, arayüz, ana döngü, başlatma, dokunma işleyicisi
 src/js/06-sistemler.js        sözleşmeler, rakipler, pazar payı, gece-gündüz, bölgeler, kartlar, günlük defter, İşletmeler ve Şirket sayfaları
 src/js/07-hikaye-kesif.js     hikâye, telefon, sis, İstanbul defteri, bina üretimi
+src/js/08-filo.js             araç sınıfları, galeri, şoför ve kurs, iş panosu, haritadan çıkan seferler, tahsilat, kariyer
+src/js/09-anitlar.js          3B camiler, kuleler, surlar, kemer (fill-extrusion ile)
 tools/serve.js          yerel test sunucusu
 tools/test.py           telefon boyutunda başsız tarayıcı testi (yolları ortama göre ayarla)
 tools/harita-verisi.py  fatih.json'u üreten betik (kaynak depolar gerekir, başvuru amaçlı)

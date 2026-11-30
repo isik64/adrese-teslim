@@ -1,6 +1,6 @@
 # Adrese Teslim A.Ş.
 
-İstanbul'un Fatih ilçesinde geçen, telefonda dikey oynanan bir lojistik ve ticaret oyunu. Tek motor kuryeyle başlar; kurye alır, işletmelerle anlaşır, rakip firmalardan mahalle mahalle pazar payı alırsın.
+İstanbul'un Fatih ilçesinde geçen, telefonda dikey oynanan bir lojistik ve ticaret oyunu. Tek motorla başlarsın; galeriden panelvan, kamyonet, kamyon ve tır alır, şoför tutarsın. İş panosundan seçtiğin işler şehir içinde gerçek sokaklardan, uzun seferler haritadan çıkıp gerçek saatle döner. Camiler ve tarihî yapılar 3B siluet olarak durur.
 
 Oynamak için `index.html` dosyasını bir web sunucusundan açmak yeterli. Sunucu tarafı yok; ilerleme tarayıcıda saklanır.
 

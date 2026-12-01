@@ -32,6 +32,8 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 
 **Dördüncü tur.** Ödül hatası: bir önceki turda günlük hedeflerden "own" (mahalle ele geçir) türü yanlışlıkla silinmişti. Kayıtta bu tür kalan oyuncuda `dayReady` her saniye hata veriyor, üst şerit ve ödüller donuyordu. Tür geri kondu. `rollDay` artık her saniye çağrılıyor ve bilinmeyen bir tür görünce günü yeniden kuruyor. Kariyer ödülü Şirket sekmesindeki listeden de alınabiliyor. Çift dokunma koruması yalnızca aynı düğmeye uygulanıyor. Yeni özellik "Özel iş iste": panonun sonunda bir kart; araç sınıfı ve kısa/uzun seçilir, santral 12-22 saniyede %25 fazla ödeyen bir iş bulur. Rakip bu işi kapamaz. Arama ücreti seviyeye bağlı, 150 saniye bekleme süresi var.
 
+**Beşinci tur.** Özel işler süreli: santralde "Rahat süre (+%25)" ya da "Sıkı süre (+%50)" seçilir. Teslim süresi (`j.lim`, `run.dl`) iş gönderilince başlar; gecikirse ücretin üçte biri kesilir. Büyük araçlar için atölye eklendi (`FUP`: motor ayarı, kasa, yakıt; maliyet aracın fiyatına oranla). Kasa ücreti artırır, yakıt paketi gideri düşürür. Şoförün sürat, titizlik ve prim bilgileri araç kartına, kadroya ve adaylara geri döndü. Titizlik büyük araçlarda müşterinin ödemesini ±%10 etkiliyor (`payMul`).
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

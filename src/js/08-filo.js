@@ -10,6 +10,12 @@ const VT={
  tir:{t:"Tır",k:"Uzun yol",lic:"CE",src:1,spd:.58,lvl:11,price:65000,cap:"40 t · 90 m³",d:"Adapazarı, Bursa, Ankara, İzmir. 2–7 saat. Yatmadan bağla, sabah tahsil et."}
 };
 const VORD=["motor","panelvan","kamyonet","kamyon","tir"];
+/* büyük araç atölyesi: c<1 ise aracın fiyatına oran */
+const FUP={
+ motor:{t:"Motor ayarı",ic:"wrench",lv:[{d:"Fabrika ayarı",m:1},{d:"%10 hızlı",m:1.1,c:.12,s:40},{d:"%20 hızlı",m:1.2,c:.3,s:120}]},
+ bag:{t:"Kasa",ic:"box",lv:[{d:"Standart kasa",m:1},{d:"Raf sistemi · ücret +%10",m:1.1,c:.15,s:60},{d:"Uzatılmış kasa · ücret +%20",m:1.2,c:.35,s:180}]},
+ tank:{t:"Yakıt",ic:"fuel",lv:[{d:"Standart",m:1},{d:"Eko sürüş paketi · gider −%20",m:.8,c:.1,s:45},{d:"Aerodinamik kit · gider −%35",m:.65,c:.25,s:150}]}};
+const payMul=c=>c.s.vt==="motor"?1:FUP.bag.lv[c.s.up.bag].m*(.9+.1*c.s.care);   // kasa ve şoförün titizliği ücreti etkiler
 const vRank=vt=>VORD.indexOf(vt);
 /* depo kademeleri = bölümler. Her kademe yeni araç sınıfını ve yeni sefer bölgesini açar. */
 const DEPO=[
@@ -35,7 +41,7 @@ const JK={dag:{vt:"panelvan",t:"Kargo dağıtımı",life:[150,240]},top:{vt:"pan
 /* bir işi, istenen sınıf ya da daha büyük her araç yapabilir; büyüdükçe gider artar, şehir içinde yavaşlar */
 const canDo=(vt,j)=>vt!=="motor"&&vRank(vt)>=vRank(j.vt);
 const oversize=(vt,j)=>Math.max(0,vRank(vt)-vRank(j.vt));
-const costFor=(j,vt)=>Math.round((j.cost+j.pay*.14*oversize(vt,j))/5)*5;
+const costFor=(j,vt,c)=>Math.round((j.cost+j.pay*.14*oversize(vt,j))*(c?FUP.tank.lv[c.s.up.tank].m:1)/5)*5;
 const cntVt=vt=>S.couriers.filter(v=>v.vt===vt).length;
 const cc=k=>(S.cc&&S.cc[k])||0;
 const drvOf=v=>v&&v.dr>=0?S.staff.find(d=>d.id===v.dr):null;
@@ -117,7 +123,7 @@ function boardTick(){
   for(const j of G.board.slice()) if(S.t>j.born+j.life&&G.fsel!==j){ G.board=G.board.filter(x=>x!==j); }
   if(S.t>=G.nextJob){ for(const [k,n] of boardPlan()){ if(G.board.filter(j=>j.k===k).length<n){ const j=mkJob(k); if(j){ G.board.push(j); G.board.sort((a,b)=>VORD.indexOf(a.vt)-VORD.indexOf(b.vt)); } G.nextJob=S.t+R(2,5); break; } } }
   if(G.req&&S.t>=G.req.at){ const q=G.req; G.req=null; const k=q.vt==="panelvan"?pick(["dag","top"]):q.vt==="kamyonet"?"ilce":q.vt==="kamyon"?"sehir":"uzun",j=mkJob(k,{long:q.long});
-    if(j){ j.ozel=1; j.pay=Math.round(j.pay*1.25/10)*10; j.life*=1.6; G.board.unshift(j); toast(`Santral buldu: <b>${j.t}</b> · ₺${fmt(j.pay)} · panonun başında`,"gold"); SFX.alert(); buzz(20); ui(); } else G.reqCd=0; }
+    if(j){ j.ozel=1; j.tight=q.tight; j.pay=Math.round(j.pay*(q.tight?1.5:1.25)/10)*10; j.life*=1.6; j.lim=Math.round((j.gate?j.dur*60+150:j.dur*60+20)*(q.tight?1.3:1.8)); G.board.unshift(j); toast(`Santral buldu: <b>${j.t}</b> · ₺${fmt(j.pay)} · panonun başında`,"gold"); SFX.alert(); buzz(20); ui(); } else G.reqCd=0; }
   if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&!j.ozel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
     if(pool.length&&Math.random()<.5){ const j=pick(pool),r=pick(RIV); G.board=G.board.filter(x=>x!==j); toast(`<b>${r.n}</b> ${j.dest||j.t} işini kaptı.`,"bad"); if(G.tab==="map") SFX.steal(); } }
 }
@@ -131,14 +137,15 @@ function boardHtml(){ if(!G.board) return ""; const rq=G.req?`<button class="jb 
 /* özel iş: oyuncu araç sınıfını ve kısa/uzun tercihini seçer, santral kısa süre sonra ücreti dolgun bir iş bulur */
 function reqDlg(){ if(G.req){ toast("Santral zaten arıyor, çayını iç."); return; } if(S.t<(G.reqCd||0)){ toast(`Santralin hattı meşgul · ${clockTx(G.reqCd-S.t)}`,"bad"); return; }
   const vts=VORD.filter(v=>v!=="motor"&&tierOk(v)&&S.couriers.some(c=>c.vt===v));
-  let h=`<div class="hd"><div><span class="lbl" style="color:var(--gold)">Santral</span><h2>Nasıl bir iş?</h2><p>Sen söyle, santral arasın. Bulunan iş %25 fazla öder ve rakip onu kapamaz. Arama ücreti ₺${fmt(reqFee())}.</p></div><button class="x" data-a="close" aria-label="Kapat">${ic("x")}</button></div><div class="chs">`;
+  let h=`<div class="hd"><div><span class="lbl" style="color:var(--gold)">Santral</span><h2>Nasıl bir iş?</h2><p>Sen söyle, santral arasın. Özel iş süreli: teslim süresi kabul edince başlar. Zamanında biterse dolgun öder, gecikirse müşteri ücretin üçte birini keser. Rakip bu işi kapamaz. Arama ücreti ₺${fmt(reqFee())}.</p></div><button class="x" data-a="close" aria-label="Kapat">${ic("x")}</button></div>
+  <div class="seg two"><button class="${G.reqTight?"":"on"}" data-a="reqrel">Rahat süre · +%25</button><button class="${G.reqTight?"on":""}" data-a="reqtight">Sıkı süre · +%50</button></div><div class="chs">`;
   if(!vts.length) h+=`<p class="hint">Önce galeriden bir panelvan al. Santral motora iş aramaz; motor işleri zaten haritada.</p>`;
   for(const v of vts){ const off=v!=="panelvan";
     h+=`<div class="rqr"><span class="vic">${ic(v)}</span><b>${VT[v].t}</b><button class="btn xs ghost" data-req="${v}:0">${off?"Kısa sefer":"Az durak"}</button><button class="btn xs ghost" data-req="${v}:1">${off?"Uzun sefer":"Çok durak"}</button></div>`; }
   $("dlg").innerHTML=h+`</div>`; $("veil").classList.add("on"); }
 const reqFee=()=>Math.round((50+level().l*25)/10)*10;
 function placeReq(vt,long){ const f=reqFee(); if(S.money<f){ toast(`Arama ücreti ₺${fmt(f)}.`,"bad"); SFX.bad(); return; }
-  S.money-=f; G.req={vt,long,at:S.t+R(12,22)}; G.reqCd=S.t+150; closeDlg(); SFX.send(); toast(pick([`Santral: "Abi bakıyoruz, bir çay söyle."`,`Santral: "${VT[vt].t} işi mi? Tamam, Hasan'a sorayım."`,`Santral: "Telefonlar kızdı, birazdan dönerim."`])); ui(); }
+  S.money-=f; G.req={vt,long,tight:!!G.reqTight,at:S.t+R(12,22)}; G.reqCd=S.t+150; closeDlg(); SFX.send(); toast(pick([`Santral: "Abi bakıyoruz, bir çay söyle."`,`Santral: "${VT[vt].t} işi mi? Tamam, Hasan'a sorayım."`,`Santral: "Telefonlar kızdı, birazdan dönerim."`])); ui(); }
 function selectJob(j){ if(G.sel) deselect(true); G.zsel=null; G.fsel=j; G.follow=false; $("fFollow").classList.remove("on"); previewJob(j); ui(); }
 function previewJob(j){ const nodes=j.pts?[G.depot].concat(j.pts.map(p=>p.node)).concat(j.k==="top"?[G.depot]:[]):[G.depot,GATES[j.gate].node];
   const pts=[]; for(let i=0;i<nodes.length-1;i++){ const r=route(nodes[i],nodes[i+1]); if(r) pts.push(...r.nodes.map(LL)); }
@@ -146,14 +153,15 @@ function previewJob(j){ const nodes=j.pts?[G.depot].concat(j.pts.map(p=>p.node))
   if(G.jm) G.jm.forEach(m=>m.remove()); G.jm=(j.pts||[]).map((p,i)=>{ const el=document.createElement("div"); el.className="jpin"; el.textContent=i+1; return new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(LL(p.node)).addTo(map); });
   requestAnimationFrame(()=>{ if(!b.isEmpty()) map.fitBounds(b,{padding:{top:80,bottom:Math.max(padH,200)+10,left:40,right:40},pitch:30,duration:700,maxZoom:16}); }); }
 function deselectJob(){ G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } map.getSource("preview").setData(fc([])); ui(); setFollow(true); }
-function sendWhy(j,c){ if(c.away||c.s.run||vBusy(c)) return "Yolda"; if(inShop(c)) return "Atölyede"; if(c.s.dr<0) return "Şoför yok"; if(!canDrive(drvOf(c.s),c.s.vt)) return "Ehliyet"; if(S.money<costFor(j,c.s.vt)) return "Para yetmez"; return null; }
+function sendWhy(j,c){ if(c.away||c.s.run||vBusy(c)) return "Yolda"; if(inShop(c)) return "Atölyede"; if(c.s.dr<0) return "Şoför yok"; if(!canDrive(drvOf(c.s),c.s.vt)) return "Ehliyet"; if(S.money<costFor(j,c.s.vt,c)) return "Para yetmez"; return null; }
+const payFor=(j,c)=>Math.round(j.pay*payMul(c)/10)*10;
 const OVTX=["","Biraz büyük kaçar","Kocaman araç, küçük iş","Sinek avlamaya top arabası"];
-function sendRow(j,c){ const i=G.cs.indexOf(c),why=sendWhy(j,c),d=drvOf(c.s),k=oversize(c.s.vt,j),cost=costFor(j,c.s.vt),cut=Math.round(j.pay*c.s.cut),net=j.pay-cost-cut;
+function sendRow(j,c){ const i=G.cs.indexOf(c),why=sendWhy(j,c),d=drvOf(c.s),k=oversize(c.s.vt,j),cost=costFor(j,c.s.vt,c),pay=payFor(j,c),cut=Math.round(pay*c.s.cut),net=pay-cost-cut;
   return `<div class="sr${k?" big":""}${why?" off":""}" style="--dc:${dcol(d)}"><span class="vic sm">${ic(c.s.vt)}</span><span class="n"><b>${VT[c.s.vt].t} <small>${c.s.plate}</small></b><small>${d?d.name:"Şoför yok"} · ${why&&why!=="Para yetmez"?statusTx(c):`net ₺${fmt(net)}`}${k?` · gider +₺${fmt(cost-j.cost)}${j.gate?"":", ara sokakta yavaş"}`:""}</small></span><button class="btn xs ${why?"ghost":k?"warn":"gold"}" data-send="${i}" ${why?"disabled":""}>${why||(k?"Yine de":"Gönder")}</button></div>`; }
 function jobHtml(j){ const K=JK[j.k],lk=!tierOk(j.vt),fit=G.cs.filter(c=>c.s.vt===j.vt),big=G.cs.filter(c=>canDo(c.s.vt,j)&&c.s.vt!==j.vt).sort((a,b)=>vRank(a.s.vt)-vRank(b.s.vt));
   const ready=c=>!sendWhy(j,c);
   let h=`<div class="sec offer"><div class="top"><button class="back" data-a="jback" aria-label="Geri">${ic("back")}</button><div class="ttl"><div class="k" style="color:var(--cini)">${ic(j.vt)}${K.t} · ${VT[j.vt].t} yeter</div><div class="h">${j.t}</div></div><div class="pay">₺${fmt(j.pay)}</div></div>
-    <div class="facts"><div class="fact"><span class="lbl">Süre</span><span class="num">~${durTx(j.dur)}</span></div><div class="fact"><span class="lbl">Gider</span><span class="num">₺${fmt(j.cost)}</span></div><div class="fact"><span class="lbl">Teklif biter</span><span class="num">${clockTx(jobLeft(j))}</span></div></div>
+    <div class="facts"><div class="fact"><span class="lbl">${j.ozel?"Teslim süresi":"Süre"}</span><span class="num">${j.ozel?clockTx(j.lim):"~"+durTx(j.dur)}</span></div><div class="fact"><span class="lbl">Gider</span><span class="num">₺${fmt(j.cost)}</span></div><div class="fact"><span class="lbl">Teklif biter</span><span class="num">${clockTx(jobLeft(j))}</span></div></div>
     <p class="hint" style="margin:-4px 0 6px">${j.sub}${j.gate?` · ${GATES[j.gate].n} çıkışından şehirden çıkar, aynı yoldan döner.`:""}</p>`;
   if(lk) return h+`<p class="hint">${VT[j.vt].t} için ${lockTx(j.vt).toLocaleLowerCase("tr-TR")}. Şirket sekmesinde sıradaki bölümü gör.</p></div>`;
   h+=`<div class="vl">`;
@@ -162,8 +170,8 @@ function jobHtml(j){ const K=JK[j.k],lk=!tierOk(j.vt),fit=G.cs.filter(c=>c.s.vt=
   if(big.length){ const k=oversize(big[0].s.vt,j); h+=`<span class="lbl vh">Daha büyük araçlar · ${OVTX[Math.min(3,k)]}</span>`+big.map(c=>sendRow(j,c)).join(""); }
   return h+`</div></div>`; }
 function sendJob(j,c){ const why=sendWhy(j,c); if(why){ toast(why==="Şoför yok"?"Bu araca önce şoför ata: Filo sekmesi.":why==="Ehliyet"?"Şoförün ehliyeti bu araca yetmiyor.":why,"bad"); SFX.bad(); return; }
-  const cost=costFor(j,c.s.vt),k=oversize(c.s.vt,j); S.money-=cost; G.board=G.board.filter(x=>x!==j); const off=!!j.gate;
-  c.s.run={k:j.k,t:j.t,dest:j.dest||null,gate:j.gate||null,off,pay:j.pay,xp:j.xp,dur:j.dur,n:j.n||0,done:0,ph:"go",ov:k};
+  const cost=costFor(j,c.s.vt,c),k=oversize(c.s.vt,j); S.money-=cost; G.board=G.board.filter(x=>x!==j); const off=!!j.gate;
+  c.s.run={k:j.k,t:j.t,dest:j.dest||null,gate:j.gate||null,off,pay:payFor(j,c),xp:j.xp,dur:j.dur,n:j.n||0,done:0,ph:"go",ov:k,ozel:j.ozel||0,dl:j.ozel?Date.now()+j.lim*1000:0,base:j.pay};
   c.stops=off?[{type:"load",node:G.depot},{type:"gate",node:GATES[j.gate].node}]:j.k==="dag"?[{type:"load",node:G.depot}].concat(j.pts.map(p=>({type:"drop2",node:p.node,m:p.m}))):j.pts.map(p=>({type:"pick2",node:p.node,m:p.m})).concat([{type:"unload",node:G.depot}]);
   c.dwell=null; replan(c); G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } map.getSource("preview").setData(fc([]));
   G.cur=G.cs.indexOf(c); SFX.accept(); buzz(10);
@@ -184,7 +192,9 @@ function freightArrive(c,st){ const r=c.s.run;
   else if(st.type==="gate"){ r.ph="away"; r.until=Date.now()+r.dur*60000; c.away=true; c.node=st.node; c.stops=[]; c.path=null;
     toast(`<b>${vName(c)}</b> ${GATES[r.gate].n} çıkışından şehirden çıktı · ${r.dest} · ${durTx(r.dur)}`,"good"); }
 }
-function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const cut=Math.round(r.pay*c.s.cut),net=r.pay-cut,before=level().l;
+function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const late=r.ozel&&r.dl&&Date.now()>r.dl; if(late) r.pay=Math.round(r.pay*.67/10)*10;
+  const cut=Math.round(r.pay*c.s.cut),net=r.pay-cut,before=level().l;
+  if(r.ozel&&!silent) setTimeout(()=>toast(late?`Özel iş <b>geç</b> teslim edildi. Müşteri: "Bir dahaki sefere güvercinle yollayın." Ücret kesildi.`:`Özel iş <b>zamanında</b>! Müşteri memnun, dolgun ödeme.`,late?"bad":"gold"),400);
   if(toTill) S.till=(S.till||0)+net; else { S.money+=net; G.rateAcc+=net; }
   S.earned+=net; S.paidCut+=cut; S.xp+=r.xp; S.cc[r.k]=(S.cc[r.k]||0)+1; c.s.del++; c.s.run=null; c.away=false;
   dEmit(r.k==="dag"||r.k==="top"?"dag":"sefer"); dEmit("earn",net);
@@ -195,7 +205,8 @@ function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const cut
 function levelUp(l){ const un=VORD.filter(v=>VT[v].lvl===l&&tierOk(v)),dp=DEPO.findIndex(x=>x.lvl===l);
   toast(`<b>Seviye ${l}</b>${un.length?` · galeride ${VT[un[0]].t.toLocaleLowerCase("tr-TR")} açıldı`:dp>0&&S.dep<dp?` · ${DEPO[dp].t} inşaatı açıldı`:""}`,"gold"); SFX.win(); }
 function collect(){ const v=S.till||0; if(v<=0) return; S.money+=v; S.till=0; G.rateAcc+=v; bump(); SFX.cash(); buzz(20); floater(LL(G.depot),`+₺${fmt(v)}`,"tahsil edildi",null); toast(`Kasaya <b>₺${fmt(v)}</b> girdi.`,"gold"); ui(); save(1); }
-function freightStatus(c){ const r=c.s.run,st=c.stops[0];
+function freightStatus(c){ const t=freightStatus0(c),r=c.s.run; return r&&r.ozel&&r.dl?t+` · teslim ${Date.now()>r.dl?"gecikti":clockTx((r.dl-Date.now())/1000)}`:t; }
+function freightStatus0(c){ const r=c.s.run,st=c.stops[0];
   if(r.ph==="away"){ return `${r.dest} · dönüşe ${clockTx((r.until-Date.now())/1000)}`; }
   if(!st) return r.t; if(st.type==="load") return "Depoda yükleniyor"; if(st.type==="gate") return `${GATES[r.gate].n} çıkışına gidiyor`;
   if(st.type==="drop2") return `Koli dağıtıyor · ${r.done}/${r.n}`; if(st.type==="pick2") return `Toplama · ${r.done}/${r.n}`; if(st.type==="unload") return r.off?`${r.dest} dönüşü · depoya`:"Depoya boşaltmaya"; return r.t; }
@@ -251,6 +262,7 @@ const bestFree=vt=>S.staff.filter(d=>!vehOf(d)&&canDrive(d,vt)).sort((a,b)=>topR
 function seat(v,d){ const o=vehOf(d); if(o&&o!==v) unseat(o); if(v.dr>=0&&v.dr!==d.id) unseat(v); v.dr=d.id; v.name=d.name; v.spd=d.spd; v.care=d.care; v.cut=d.cut; }
 function unseat(v){ const d=drvOf(v); if(d) d.cut=v.cut; v.dr=-1; v.name=""; }
 const licTx=d=>d.lic.map(l=>`<span class="lc">${l}</span>`).join("")+(d.src?`<span class="lc s">SRC</span>`:"");
+const statTx=d=>`<span class="tr st"><span><span class="lbl">Sürat</span>${pips(d.spd,.9,1.16)}</span><span><span class="lbl">Titizlik</span>${pips(d.care,.85,1.22)}</span><span><span class="lbl">Prim</span><b class="num">%${Math.round(d.cut*100)}</b></span></span>`;
 const avD=(d,sz="")=>`<span class="av ${sz}" style="--ac:${dcol(d)}">${d?d.name.replace("Usta ","")[0]:"?"}</span>`;
 function genCands(){ const used=new Set(S.staff.map(d=>d.name)),lv=level().l,dp=S.dep||0,out=[];
   while(out.length<3){ const name=pick(NAMES); if(used.has(name)) continue; used.add(name); const r=Math.random();
@@ -283,9 +295,11 @@ function seatAsk(vi,di){ const c=G.cs[vi],d=S.staff.find(x=>x.id===di); if(!c||!
 function doSeat(vi,di){ const c=G.cs[vi],d=S.staff.find(x=>x.id===di),o=vehOf(d); seat(c.s,d); closeDlg(); SFX.accept(); toast(`<b>${d.name}</b> ${VT[c.s.vt].t} ${c.s.plate} direksiyonunda${o&&o!==c.s?` · ${VT[o.vt].t} ${o.plate} şoförsüz kaldı`:""}`,"good"); ui(); save(1); }
 function vehCard(c,i){ const s=c.s,V=VT[s.vt],d=drvOf(s),mot=s.vt==="motor",r=s.run,open=G.upFor===i;
   let h=`<div class="vc${d?"":" nod"}" style="--dc:${dcol(d)}"><div class="vt">${vSide(s.vt,dcol(d))}<span class="n"><b>${V.t}</b><span class="pl">${s.plate}</span><small>${statusTx(c)}${s.dmg?" · hasarlı":""}</small></span></div>
-    <div class="vd">${d?`${avD(d)}<span class="n"><b>${d.name}</b><small>${licTx(d)}${d.cut?` · prim %${Math.round(s.cut*100)}`:""}</small></span>`:`<span class="n"><b style="color:var(--gold)">Şoför yok</b><small>Araç depoda bekliyor</small></span>`}
-      <button class="btn xs ${d?"ghost":"gold"}" data-seat="${i}">${d?"Değiştir":"Şoför ata"}</button></div>`;
+    <div class="vd">${d?`${avD(d)}<span class="n"><b>${d.name} ${licTx(d)}</b></span>`:`<span class="n"><b style="color:var(--gold)">Şoför yok</b><small>Araç depoda bekliyor</small></span>`}
+      <button class="btn xs ${d?"ghost":"gold"}" data-seat="${i}">${d?"Değiştir":"Şoför ata"}</button></div>`+(d?statTx(Object.assign({},d,{cut:s.cut})):"");
   if(r&&r.ph==="away") h+=`<div class="fl"><span class="lbl">${r.dest}</span>${bar(1-(r.until-Date.now())/(r.dur*60000),"cy")}<b class="num">${clockTx((r.until-Date.now())/1000)}</b></div>`;
+  if(!mot){ const U=s.up; h+=`<div class="fl"><span class="lbl">Atölye</span><span class="upt">${FUP.motor.lv[U.motor].d} · ${FUP.bag.lv[U.bag].d.split(" · ")[0]} · ${FUP.tank.lv[U.tank].d.split(" · ")[0]}</span><button class="btn xs ${open?"":"ghost"}" data-upfor="${i}">${ic("wrench")}Geliştir</button></div>`;
+    if(open||inShop(c)) h+=upRows(i,c); }
   if(mot){ h+=`<div class="fl"><span class="lbl">Yakıt</span>${bar(s.fuel,s.fuel<.2?"low":"")}<b class="num">${Math.round(s.fuel*100)}</b>${S.disp?`<button class="sw${s.auto?" on":""}" data-auto="${i}" aria-label="Otomatik sipariş"><i></i></button>`:""}<button class="btn xs ${open?"":"ghost"}" data-upfor="${i}">${ic("wrench")}Bakım</button></div>`;
     if(open||inShop(c)) h+=`<div class="acts"><button class="btn xs ghost" data-fuel="${i}">${ic("fuel")}Yakıt al</button><button class="btn xs ghost" data-kasko="${i}">Kasko ₺500 · hak ${s.ins||0}</button>${s.dmg?`<button class="btn xs gold" data-repair="${i}">Onar ₺300</button>`:""}</div>${upRows(i,c)}`; }
   return h+`</div>`; }
@@ -294,14 +308,14 @@ function pageFleetAll(){ const tabs=`<div class="seg three"><button class="${G.f
   let h=tabs+`<p class="sub">Her şoförün bir rengi var; aracın kasası şoförünün renginde boyanır, haritada rotası da o renkte çizilir.</p>`;
   for(const vt of VORD){ const cs=G.cs.filter(c=>c.s.vt===vt); if(!cs.length) continue; h+=`<span class="lbl sect">${VT[vt].t} · ${cs.length}</span>`; cs.forEach(c=>h+=vehCard(c,G.cs.indexOf(c))); }
   return h; }
-function pageKadro(){ let h=`<p class="sub">Kamyon için C ehliyeti ve SRC, tır için CE ve SRC gerekir. Kursa giden kişi o sürede çalışmaz.</p>`;
-  for(const d of S.staff){ const v=vehOf(d); h+=`<div class="vc dc" style="--dc:${dcol(d)}"><div class="vd">${avD(d,"big")}<span class="n"><b>${d.name} ${licTx(d)}</b><small>${d.kurs?`Kursta · ${KURS[d.kurs.k].t} · ${clockTx((d.kurs.until-Date.now())/1000)}`:v?`${VT[v.vt].t} ${v.plate} direksiyonunda`:"Boşta · çay ocağında"}</small><small>Sürebildiği: ${canList(d)}</small>${d.kurs?bar(1-(d.kurs.until-Date.now())/(d.kurs.total*1000),"cy"):""}</span></div>`;
+function pageKadro(){ let h=`<p class="sub">Kamyon için C ehliyeti ve SRC, tır için CE ve SRC gerekir. Sürat aracı hızlandırır. Titizlik motorda bahşişi ve yakıtı, büyük araçlarda müşterinin ödemesini (±%10) etkiler. Kursa giden kişi o sürede çalışmaz.</p>`;
+  for(const d of S.staff){ const v=vehOf(d); h+=`<div class="vc dc" style="--dc:${dcol(d)}"><div class="vd">${avD(d,"big")}<span class="n"><b>${d.name} ${licTx(d)}</b><small>${d.kurs?`Kursta · ${KURS[d.kurs.k].t} · ${clockTx((d.kurs.until-Date.now())/1000)}`:v?`${VT[v.vt].t} ${v.plate} direksiyonunda`:"Boşta · çay ocağında"}</small><small>Sürebildiği: ${canList(d)}</small>${statTx(v?Object.assign({},d,{cut:v.cut}):d)}${d.kurs?bar(1-(d.kurs.until-Date.now())/(d.kurs.total*1000),"cy"):""}</span></div>`;
     const ks=Object.keys(KURS).filter(k=>!d.kurs&&(k==="src"?!d.src&&hasLic(d,"C"):!hasLic(d,k)&&hasLic(d,KURS[k].need)));
     if(ks.length) h+=`<div class="acts">`+ks.map(k=>`<button class="btn xs ghost" data-kurs="${d.id}:${k}">${KURS[k].t} · ₺${fmt(KURS[k].c)}</button>`).join("")+`</div>`;
     h+=`</div>`; }
   if(!S.cands) genCands();
   h+=`<span class="lbl sect">İşe alım</span>`;
-  S.cands.forEach((k,i)=>{ h+=`<div class="vc dc cand"><div class="vd"><span class="av" style="--ac:var(--mute)">${k.name.replace("Usta ","")[0]}</span><span class="n"><b>${k.name} ${licTx(k)}</b><small>Sürebildiği: ${canList(k)} · prim %${Math.round(k.cut*100)}</small></span><button class="btn xs ${S.money>=k.fee?"gold":"ghost"}" data-hire="${i}">₺${fmt(k.fee)}</button></div></div>`; });
+  S.cands.forEach((k,i)=>{ h+=`<div class="vc dc cand"><div class="vd"><span class="av" style="--ac:var(--mute)">${k.name.replace("Usta ","")[0]}</span><span class="n"><b>${k.name} ${licTx(k)}</b><small>Sürebildiği: ${canList(k)}</small>${statTx(k)}</span><button class="btn xs ${S.money>=k.fee?"gold":"ghost"}" data-hire="${i}">₺${fmt(k.fee)}</button></div></div>`; });
   return h+`<button class="btn xs ghost wide" data-a="recand">Başka adaylar · ₺150</button>`; }
 function pageSevk(){ let h=`<div class="crd"><div class="ch"><span class="vic">${ic("ops")}</span><span class="n"><b>Sevk memuru</b><small>${S.disp?"Görevde. Motorlar aşağıdaki kurala göre kendi iş alır; sen büyük araçlara bak.":"Motorlar şimdilik yalnızca senin verdiğin işi yapar. Memur tutarsan siparişleri kendileri kapar."}</small></span>${S.disp?`<span class="lbl" style="color:var(--cini)">Görevde</span>`:`<button class="btn xs ${S.money>=1200?"gold":"ghost"}" data-a="disp">₺1.200</button>`}</div></div>`;
   return h+(S.disp?pageOps():""); }
@@ -343,7 +357,7 @@ function awayDlg(a,back){ const gain=(a?a.gain:0); let h=`<div class="hd"><div><
   h+=`</div>${back.n?`<p class="hint">${back.list.slice(0,4).join(", ")} dönüşü depoda. Tahsil edince kasaya girer.</p>`:""}<button class="btn" data-a="${back.n?"collectclose":"close"}">${back.n?"Tahsil et":"Devam"}</button>`;
   $("dlg").innerHTML=h; $("veil").classList.add("on"); }
 function vehChip(c,i){ const s=c.s,r=s.run,d=drvOf(s); let sub;
-  if(r&&r.ph==="away") sub=`${r.dest.split(" ")[0]} ${clockTx((r.until-Date.now())/1000)}`; else if(r) sub=r.ph==="back"?"Dönüyor":r.off?"Çıkışa":`${r.done}/${r.n||"?"}`;
+  if(r&&r.ph==="away") sub=`${r.dest.split(" ")[0]} ${clockTx((r.until-Date.now())/1000)}`; else if(r) sub=(r.ozel&&r.dl?`⏱${clockTx((r.dl-Date.now())/1000)} `:"")+(r.ph==="back"?"Dönüyor":r.off?"Çıkışa":`${r.done}/${r.n||"?"}`);
   else if(s.dr<0) sub="Şoför yok"; else if(inShop(c)) sub="Atölye "+clockTx((s.job.until-Date.now())/1000); else if(s.vt==="motor") sub=c.stops.some(x=>x.type==="drop")?inBag(c)+"/"+bagCap(c)+" paket":s.post&&ZMAP[s.post]?ZMAP[s.post].n:(S.disp&&s.auto)?"Bekliyor":"Boşta"; else sub="Boşta";
   const idle=!vBusy(c)&&s.dr>=0&&!c.away;
   return `<button class="cc${i===G.cur?" on":""}${idle&&s.vt!=="motor"?" idle":""}${c.away?" away":""}" style="--dc:${dcol(d)}" data-c="${i}"><span class="vic sm">${ic(s.vt)}</span><span class="ct"><b>${s.name||"Boş araç"}</b><small>${sub}</small>${r&&r.ph==="away"?bar(1-(r.until-Date.now())/(r.dur*60000),"cy"):s.vt==="motor"?bar(s.fuel,s.fuel<.2?"low":""):""}</span></button>`; }

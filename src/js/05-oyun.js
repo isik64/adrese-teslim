@@ -144,11 +144,14 @@ function deliver(c,o){
   const after=level().l; if(after>before) setTimeout(()=>{ toast(`<b>Seviye ${after}</b> · yeni sözleşme hakkı açıldı`,"gold"); SFX.win(); },700);
 }
 /* ================= sözleşmeler, işe alım, atölye ================= */
-function startUp(ci,key){ const c=G.cs[ci],n=UP[key].lv[c.s.up[key]+1]; if(!n||inShop(c)) return;
-  if(c.stops.length){ toast(`${c.s.name} önce elindeki işi bitirsin. Otomatiği kapatıp boşalmasını bekle.`,"bad"); return; }
-  if(S.money<n.c){ toast(`₺${fmt(n.c-S.money)} daha gerekiyor.`,"bad"); SFX.bad(); return; }
-  S.money-=n.c; c.s.job={key,until:Date.now()+n.s*1000,total:n.s}; toast(`<b>${c.s.name}</b> atölyeye girdi · ${clockTx(n.s)}`); ui(); save(1); }
-function finishJobs(){ for(const c of G.cs){ const j=c.s.job; if(j&&Date.now()>=j.until){ c.s.job=null; if(j.key){ c.s.up[j.key]++; emit("upgrade"); SFX.win(); toast(`<b>${c.s.name}</b> atölyeden çıktı · ${UP[j.key].t}: ${UP[j.key].lv[c.s.up[j.key]].d}`,"good"); } else toast(`<b>${c.s.name}</b> yola döndü.`,"good"); ui(); } } }
+const upsOf=c=>c.s.vt==="motor"?UP:FUP;
+const upCost=(c,n)=>n.c<1?Math.round(VT[c.s.vt].price*n.c/50)*50:n.c;
+function startUp(ci,key){ const c=G.cs[ci],U=upsOf(c),n=U[key].lv[c.s.up[key]+1]; if(!n||inShop(c)) return; n.c=n.c; const cost=upCost(c,n);
+  if(c.s.vt!=="motor"&&(vBusy(c)||c.away)){ toast("Araç işteyken atölyeye giremez.","bad"); return; }
+  if(c.s.vt==="motor"&&c.stops.length){ toast(`${c.s.name} önce elindeki işi bitirsin. Otomatiği kapatıp boşalmasını bekle.`,"bad"); return; }
+  if(S.money<cost){ toast(`₺${fmt(cost-S.money)} daha gerekiyor.`,"bad"); SFX.bad(); return; }
+  S.money-=cost; c.s.job={key,until:Date.now()+n.s*1000,total:n.s}; toast(`<b>${c.s.name}</b> atölyeye girdi · ${clockTx(n.s)}`); ui(); save(1); }
+function finishJobs(){ for(const c of G.cs){ const j=c.s.job; if(j&&Date.now()>=j.until){ c.s.job=null; if(j.key){ c.s.up[j.key]++; emit("upgrade"); SFX.win(); toast(`<b>${vName(c)}</b> atölyeden çıktı · ${upsOf(c)[j.key].t}: ${upsOf(c)[j.key].lv[c.s.up[j.key]].d}`,"good"); } else toast(`<b>${c.s.name}</b> yola döndü.`,"good"); ui(); } } }
 function emit(ev){ if(S.st) S.st.c[ev]=(S.st.c[ev]||0)+1; }
 
 /* ================= arayüz ================= */
@@ -200,8 +203,8 @@ function pageOps(){ const r=S.rules,ph=phase(); const open=G.offers.filter(o=>o.
   for(const o of act){ const dl=o.deadline-S.t,ci=G.cs.indexOf(o.c); h+=`<div class="li k-${o.k}">${ava(ci,o.c)}<span class="n"><b>${o.nm}</b><small>${o.state==="picked"?"teslimatta":"alınacak"} · ${o.addr}</small></span><span class="num gold">₺${o.pay}</span><span class="num ${dl<0?"late":""}">${dl<0?"+":""}${dk(dl)}</span></div>`; }
   return h; }
 function upRows(i,c){ let h=`<div class="ups">`; const j=inShop(c)?c.s.job:null;
-  for(const k in UP){ const u=UP[k],l=c.s.up[k],n=u.lv[l+1]; const run=j&&j.key===k;
-    h+=`<div class="upr"><span class="d">${ic(u.ic)}</span><span class="n"><b>${u.t}</b><small>${u.lv[l].d}${n?` → ${n.d}`:" · en üst"}</small>${run?bar(1-(j.until-Date.now())/(j.total*1000),"cy"):""}</span>${run?`<span class="num">${clockTx((j.until-Date.now())/1000)}</span>`:n?`<button class="btn xs ${S.money>=n.c&&!j?"gold":"ghost"}" data-up="${i}:${k}" ${j?"disabled":""}>₺${fmt(n.c)} · ${clockTx(n.s)}</button>`:`<span class="lbl">Tamam</span>`}</div>`; }
+  const U=upsOf(c); for(const k in U){ const u=U[k],l=c.s.up[k],n=u.lv[l+1]; const run=j&&j.key===k; if(n) n.cc=upCost(c,n);
+    h+=`<div class="upr"><span class="d">${ic(u.ic)}</span><span class="n"><b>${u.t}</b><small>${u.lv[l].d}${n?` → ${n.d}`:" · en üst"}</small>${run?bar(1-(j.until-Date.now())/(j.total*1000),"cy"):""}</span>${run?`<span class="num">${clockTx((j.until-Date.now())/1000)}</span>`:n?`<button class="btn xs ${S.money>=n.cc&&!j?"gold":"ghost"}" data-up="${i}:${k}" ${j?"disabled":""}>₺${fmt(n.cc)} · ${clockTx(n.s)}</button>`:`<span class="lbl">Tamam</span>`}</div>`; }
   return h+`</div>`; }
 const PAGES={gal:pageGal,fleet:pageFleetAll,biz:pageBiz,co:pageCo};
 /* yeniden çizim: sayfa her saniye baştan yazılmaz, yalnızca değişen düğümler güncellenir.
@@ -354,6 +357,7 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="depo") startDepo();
   else if(d.a==="careerclaim") careerClaim();
   else if(d.a==="req") reqDlg();
+  else if(d.a==="reqtight"||d.a==="reqrel"){ G.reqTight=d.a==="reqtight"; reqDlg(); }
   else if(d.req){ const [vt,l]=d.req.split(":"); placeReq(vt,+l); }
   else if(d.unseat!=null){ unseat(G.cs[+d.unseat].s); closeDlg(); ui(); save(1); }
   else if(d.kurs){ const [di,k]=d.kurs.split(":"); startKurs(+di,k); }

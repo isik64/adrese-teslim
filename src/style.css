@@ -459,3 +459,9 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 .lad div.rd{border-color:var(--gold);animation:glow 1.4s infinite}
 .lad div .btn{margin-left:auto;height:30px}
 .rqr{flex-wrap:wrap}.rqr b{min-width:90px}.rqr .btn{padding:0 10px}
+.tr.st{margin-top:6px;gap:12px}
+.tr.st>span{flex-direction:row;align-items:center;gap:5px}
+.tr.st .lbl{font-size:10.5px}
+.vc .fl .upt{flex:1;min-width:0;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr.st{flex-wrap:nowrap;gap:10px;white-space:nowrap}
+.tr.st .pp i{width:7px;height:7px}

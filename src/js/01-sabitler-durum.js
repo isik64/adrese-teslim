@@ -95,7 +95,7 @@ const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 const G={offers:[],cs:[],sel:null,fol:0,rush:false,rain:false,rainUntil:0,nextRain:R(150,240),nextSpawn:1.5,nextF:R(35,50),oid:1,cong:null,ctNext:{},tab:"map",bizF:"all",upFor:-1,down:false,dirty:false,rateAcc:0,rateT:0,rv:[],own:null,biz:null,cd:{},sky:-1,zsel:null,card:null,nextCard:R(55,80),discount:0,rhome:null,shT:0,zinit:false,thread:null,shown:{},beatAt:4,ft:"cs",scrollB:false,hacer:-1,bld:null};
 const lvlNeed=l=>Math.round(90*Math.pow(l,1.45));
 function level(){ let l=1,x=S.xp; while(x>=lvlNeed(l)){x-=lvlNeed(l);l++;} return {l,x,need:lvlNeed(l)}; }
-const motorM=c=>(c.s.vt==="motor"?UP.motor.lv[c.s.up.motor].m:VT[c.s.vt].spd)*c.s.spd*(c.s.dmg?.85:1)*(c.buff&&S.t<c.buff.until?c.buff.m:1)*(c.s.run&&c.s.run.ov&&!c.s.run.off?Math.pow(.85,c.s.run.ov):1), bagCap=c=>UP.bag.lv[c.s.up.bag].m, rangeM=c=>UP.tank.lv[c.s.up.tank].m*1000*c.s.care;
+const motorM=c=>(c.s.vt==="motor"?UP.motor.lv[c.s.up.motor].m:VT[c.s.vt].spd*FUP.motor.lv[c.s.up.motor].m)*c.s.spd*(c.s.dmg?.85:1)*(c.buff&&S.t<c.buff.until?c.buff.m:1)*(c.s.run&&c.s.run.ov&&!c.s.run.off?Math.pow(.85,c.s.run.ov):1), bagCap=c=>UP.bag.lv[c.s.up.bag].m, rangeM=c=>UP.tank.lv[c.s.up.tank].m*1000*c.s.care;
 const rating=()=>S.scores.length?S.scores.reduce((a,b)=>a+b,0)/S.scores.length:0;
 const clockMin=()=>(11*60+20+S.t)%1440;
 const isRush=m=>(m>=720&&m<840)||(m>=1110&&m<1260);

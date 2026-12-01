@@ -286,7 +286,7 @@ function start(hot){
   fetch("fatih.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(async d=>{
     D=d; buildGraph();
     $("bootTx").textContent="Kayıt yükleniyor…"; await wait(cloudInit(),6000); const cs=await wait(cloudLoad(),6000);
-    if(cs&&cs.v===2&&((S.delivered===0&&S.couriers.length===1&&S.t<5)||(cs.last||0)>(S.last||0))) loadState(cs);
+    if(cs&&(cs.v===2||cs.v===3)&&((S.delivered===0&&S.couriers.length===1&&S.t<5)||(cs.last||0)>(S.last||0))) loadState(cs);
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
     G.depot=nearestNode(DEPOT[0],DEPOT[1]); for(const k of Object.keys(S.contracts)) if(!D.pois[k]) delete S.contracts[k];
     buildBiz(); initStory(); initFreight(); if(S.car<0){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));

@@ -40,6 +40,15 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - Haritadaki işarete dokunmak aynı anda harita tıklaması da sayılıyordu; seçip hemen bırakıyordu, iki dokunuş gerekiyordu. Düzeltildi.
 - İstanbul sırayla açılıyor (`DISTS`, `S.dist`): rampalı depo yalnızca Bayrampaşa'yı açar. Diğer 5 ilçe sırayla ruhsatla açılır; her ruhsat belli sayıda ilçe seferi ve para ister. Bütün ilçeler açılmadan Aktarma merkezi (şehir dışı) kurulamaz. Kariyer 20 basamak (`S.cv=3`).
 
+**Yedinci tur: bütün İstanbul ve kendi malın.**
+- `istanbul.json` (52 KB): 39 ilçenin sadeleştirilmiş sınırı, merkezi, yakası ve komşuları. Üreten betik `tools/istanbul-verisi.py`. Kaynak `istanbul-sdss/istanbul-sdss` deposu (kod Apache-2.0; sınırlar OpenStreetMap kökenli, ODbL atfı oyunda). Boğaz ve deniz bağlantıları elle: Fatih–Beyoğlu, Fatih–Kadıköy (Avrasya), Beşiktaş–Üsküdar, Sarıyer–Beykoz, Adalar–Kartal/Maltepe/Pendik.
+- `src/js/10-ilceler.js`: ilçe açmak o ilçeye şube (depo) kurmak demek. Yalnızca sahip olunan bir ilçeye komşu olan açılır. Şube → Depo → Aktarma; maliyet ilçenin ekonomik değeri (`ILV`) ve sahip olunan ilçe sayısıyla artar, inşaat gerçek süreyle. Seviye o ilçeye giden işlerin ücretini (×1 / 1,25 / 1,5) ve stok kapasitesini artırır. Haritada ilçeye dokununca panel açılır.
+- Fatih merkez deposu bölümleri: Aktarma merkezi 8 ilçe, Lojistik üssü 18 ilçe ister. Şehir dışı seferler kapı ilçesine bağlı: Tuzla (Gebze, İzmit, Anadolu), Arnavutköy (Hadımköy), Silivri (Çorlu, Edirne).
+- Kendi malın (kâr sıçraması): "Mal çek" işi depoya koli getirir (kamyonet 70, kamyon 220, tır 600), ücret yok. Stoktan "Kendi malın" işleri doğar: aracı komisyonu yok, ücret ×2,1. Stok kapasitesi merkez ve ilçe depolarından gelir.
+- Uzaktaki seferler haritada kapıdan hedefe kesik çizgi ve üzerinde ilerleyen nokta olarak görünür.
+- Donma ve çift dokunma: basınca küçülen düğmeler parmağın altından kayıp dokunuşu kaçırıyordu, kaldırıldı. Basılı kalma bekletmesi en fazla 1,2 sn sürüyor. Araç konumları saniyede 25 kez gönderiliyor.
+- Kariyer 26 basamak (`S.cv=4`).
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

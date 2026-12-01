@@ -472,3 +472,6 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 .dl small{color:var(--mute);font-size:12px}
 .dl.op>span,.dl.op small{color:var(--cini)}
 .dl .btn{height:30px}
+/* basınca küçülme kaldırıldı: kenardan basılan düğme parmağın altından kayıp dokunuşu kaçırıyordu */
+button:not([disabled]):active,#nav button:active,.cc:active,.thr:active,.fab:active,.btn:active,.card:active{transform:none}
+#nav button:active,.cc:active,.jb:active{background-color:rgba(47,214,195,.08)}

@@ -170,7 +170,7 @@ function renderTop(){
   if(f){ fb.hidden=false; fb.dataset.id=f.id; $("fbT").textContent=`${f.nm} · ${km(f.len)}`; $("fbP").textContent="₺"+f.pay; $("fbS").textContent=Math.max(0,Math.ceil(f.born+f.life-S.t))+" sn"; } else fb.hidden=true;
   $("page").style.top=fb.hidden?"48px":"106px";
   $("nCo").classList.toggle("has",dayReady()||careerReady());
-  const gi=goalInfo(),ge=$("goal"); ge.hidden=G.tab!=="map"||!fb.hidden||!!G.sel||!!G.zsel||!!G.fsel; ge.classList.toggle("hot",!!gi.hot); $("goalT").textContent=gi.t; ge.dataset.k=gi.k; ge.dataset.w=gi.w||"";
+  const gi=goalInfo(),ge=$("goal"); ge.hidden=G.tab!=="map"||!fb.hidden||!!G.sel||!!G.zsel||!!G.fsel||!!G.dsel; ge.classList.toggle("hot",!!gi.hot); $("goalT").textContent=gi.t; ge.dataset.k=gi.k; ge.dataset.w=gi.w||"";
   $("nFleet").classList.toggle("has",S.couriers.some(v=>v.dr<0)); $("nGal").classList.toggle("has",VORD.some(v=>tierOk(v)&&S.money>=VT[v].price&&(v!=="motor"||cntVt("motor")<2)));
 }
 function offerHtml(o){ const q=o.q,ci=q?G.cs.indexOf(q.c):-1;
@@ -180,7 +180,7 @@ function offerHtml(o){ const q=o.q,ci=q?G.cs.indexOf(q.c):-1;
     <div class="facts"><div class="fact"><span class="lbl">Yol</span><span class="num">${km(o.len)}</span></div><div class="fact"><span class="lbl">Süre sınırı</span><span class="num">${o.est?o.est+" dk":"–"}</span></div><div class="fact"><span class="lbl">Teklif biter</span><span class="num">${Math.max(0,Math.ceil(o.born+o.life-S.t))} sn</span></div></div>
     <button class="btn" data-a="assign" ${q?"":"disabled"}>${q?`${ava(ci,q.c)} ${q.c.s.name}'e ver`:"Uygun kurye yok"}</button></div>`; }
 function renderDock(){
-  const d=$("dock"); if(G.sel){ morph(d,offerHtml(G.sel)); return; } if(G.zsel){ morph(d,zoneHtml(G.zsel)); return; } if(G.fsel){ morph(d,jobHtml(G.fsel)); return; }
+  const d=$("dock"); if(G.sel){ morph(d,offerHtml(G.sel)); return; } if(G.zsel){ morph(d,zoneHtml(G.zsel)); return; } if(G.fsel){ morph(d,jobHtml(G.fsel)); return; } if(G.dsel){ morph(d,distHtml(G.dsel)); return; }
   const c=G.cs[G.cur],st=c&&c.stops[0]; let h="";
   h+=boardHtml();
   if(c){ const dl=st&&st.o&&st.o.deadline!=null?st.o.deadline-S.t:null;
@@ -217,7 +217,7 @@ function patchNode(o,n){ if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName){ o
   for(const at of Array.from(n.attributes)) if(o.getAttribute(at.name)!==at.value) o.setAttribute(at.name,at.value);
   if(o.tagName==="BUTTON"||o.tagName==="INPUT") o.disabled=n.hasAttribute("disabled");
   patchKids(o,n); }
-function ui(){ if(!map) return; if(G.down){ G.dirty=true; return; } G.dirty=false; renderTop();
+function ui(){ if(!map) return; if(G.down&&performance.now()-G.downAt<1200){ G.dirty=true; return; } G.down=false;   // basılı kalma en fazla 1,2 sn sürer; parmak kalkış haberi kaybolsa da ekran donmaz G.dirty=false; renderTop();
   if(G.tab==="map") renderDock(); else { morph($("pin"),PAGES[G.tab]()); if(G.scrollB&&G.tab==="tel"){ G.scrollB=false; const p=$("page"); p.scrollTop=p.scrollHeight; } } layout(); }
 function setTab(t){ if(G.tab===t&&t!=="map") return; if(t!=="map"&&G.sel) deselect(true); if(t!=="map"&&G.fsel){ G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } map.getSource("preview").setData(fc([])); } G.tab=t; document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
   $("page").hidden=t==="map"; $("dock").hidden=t!=="map"; $("fFollow").hidden=t!=="map"; if(t!=="map"){ $("page").scrollTop=0; const p=$("pin"); p.classList.remove("in"); void p.offsetWidth; p.classList.add("in"); if(t==="tel"&&G.thread){ S.st.un[G.thread]=0; G.scrollB=true; } } G.down=false; ui(); }
@@ -262,7 +262,7 @@ function frameBody(ts){
   for(const c of G.cs) moveCourier(c,dt);
   for(const v of G.rv) moveRival(v,dt);
   if(G.tab==="map"){
-    map.getSource("me").setData(fc(G.cs.filter(c=>!c.away).map(c=>{ const i=G.cs.indexOf(c); return {type:"Feature",properties:{b:c.b,img:c.s.vt==="motor"?"moto"+(i%4):"v_"+c.s.vt,n:c.s.name,sel:i===G.cur,shop:inShop(c),sz:c.s.vt==="motor"?1:1.25},geometry:{type:"Point",coordinates:[c.lon,c.lat]}}; }).concat(G.rv.map(v=>({type:"Feature",properties:{b:v.b,img:"rv"+v.r,n:"",sel:false,shop:false,sz:.8,rc:RIV[v.r].col},geometry:{type:"Point",coordinates:[v.lon,v.lat]}})))));
+    G.meT=(G.meT||0)+dt; if(G.meT>=.04){ G.meT=0; map.getSource("me").setData(fc(G.cs.filter(c=>!c.away).map(c=>{ const i=G.cs.indexOf(c); return {type:"Feature",properties:{b:c.b,img:c.s.vt==="motor"?"moto"+(i%4):"v_"+c.s.vt,n:c.s.name,sel:i===G.cur,shop:inShop(c),sz:c.s.vt==="motor"?1:1.25},geometry:{type:"Point",coordinates:[c.lon,c.lat]}}; }).concat(G.rv.map(v=>({type:"Feature",properties:{b:v.b,img:"rv"+v.r,n:"",sel:false,shop:false,sz:.8,rc:RIV[v.r].col},geometry:{type:"Point",coordinates:[v.lon,v.lat]}}))))); }
     const c=G.cs[G.cur]; if(G.follow&&c&&!map.isEasing()&&!G.touch) map.jumpTo({center:[c.lon,c.lat]});
     accR+=dt; if(accR>.07){ accR=0; setRoutes(); }
     dashT+=dt*22; const di=Math.floor(dashT)%DASH.length; if(di!==dashI){ dashI=di; map.setPaintProperty("rtd","line-dasharray",DASH[di]); }
@@ -280,7 +280,7 @@ function second(){
   if(S.t>G.nextSpawn){ if(open<max) spawnOffer({near:S.delivered===0&&open===0}); G.nextSpawn=S.t+(G.rush?R(3,6):R(6,10))*(open<2?.5:1)/(1+.25*(G.cs.length-1))/ph.rate; }
   for(const pi in S.contracts){ if(!(pi in G.ctNext)) G.ctNext[pi]=S.t+R(4,14); if(S.t>G.ctNext[pi]){ spawnOffer({pi:+pi}); G.ctNext[pi]=S.t+G.biz[pi].iv*R(.85,1.15)*(G.rush?.7:1)/Math.max(.6,ph.rate); } }
   if(S.t>G.nextF){ if(S.delivered>=2&&!G.offers.some(o=>o.firsat)) spawnOffer({firsat:true}); G.nextF=S.t+R(45,75); }
-  for(const f of [tickZones,dispatch,finishJobs,maybeCard,freightTick,rollDay]) try{ f(); }catch(e){ console.error(f.name,e); }   // bir sistem hata verirse diğerleri çalışmaya devam eder
+  for(const f of [tickZones,dispatch,finishJobs,maybeCard,freightTick,rollDay,distTick,tripsTick]) try{ f(); }catch(e){ console.error(f.name,e); }   // bir sistem hata verirse diğerleri çalışmaya devam eder
   if(S.rules.autoFuel) for(const c of G.cs) if(c.s.vt==="motor"&&c.s.dr>=0&&c.s.fuel<.22) goFuel(c,false);
   const r=isRush(clockMin()); if(r!==G.rush) setRush(r);
   if(!G.rain&&S.t>G.nextRain){ G.rainUntil=S.t+R(70,110); setRain(true); } else if(G.rain&&S.t>G.rainUntil){ setRain(false); G.nextRain=S.t+R(240,400); }
@@ -296,22 +296,23 @@ function calcAway(){ const gone=(Date.now()-(S.last||Date.now()))/1000; S.last=D
   return {gain,n,t:gone>=3600?Math.floor(gone/3600)+" saat "+Math.floor(gone%3600/60)+" dakika":Math.floor(gone/60)+" dakika"}; }
 function start(hot){
   if(hot&&hot.v) loadState(hot);
-  fetch("fatih.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(async d=>{
-    D=d; buildGraph();
+  Promise.all([fetch("fatih.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }),fetch("istanbul.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async ([d,il])=>{
+    D=d; IL=il; buildGraph();
     $("bootTx").textContent="Kayıt yükleniyor…"; await wait(cloudInit(),6000); const cs=await wait(cloudLoad(),6000);
     if(cs&&(cs.v===2||cs.v===3)&&((S.delivered===0&&S.couriers.length===1&&S.t<5)||(cs.last||0)>(S.last||0))) loadState(cs);
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
     G.depot=nearestNode(DEPOT[0],DEPOT[1]); for(const k of Object.keys(S.contracts)) if(!D.pois[k]) delete S.contracts[k];
     buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
     if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(DISTS.map(x=>[x.id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
-    if(S.car<0||S.cv!==3){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=3; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
+    if(S.stock==null) S.stock=0;
+    if(S.car<0||S.cv!==4){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=4; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
     initZones(); rollDay(); G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
     $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); { const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; } G.bld=genBuildings();
     G.cs=S.couriers.map(mkRun); G.cur=0; G.follow=true; const c0=G.cs[0], b=D.bbox;
     const away=calcAway(),back=resumeRuns();
     shownMoney=S.money;
-    map=new maplibregl.Map({container:"map",style:makeStyle(),center:[c0.lon,c0.lat],zoom:15.9,pitch:56,bearing:-18,minZoom:12.2,maxZoom:18,maxPitch:60,
-      maxBounds:[[b[0]-.01,b[1]-.008],[b[2]+.01,b[3]+.008]],attributionControl:false,localIdeographFontFamily:'"Barlow Condensed","Arial Narrow",sans-serif',fadeDuration:150});
+    map=new maplibregl.Map({container:"map",style:makeStyle(),center:[c0.lon,c0.lat],zoom:15.9,pitch:56,bearing:-18,minZoom:IL?9.2:12.2,maxZoom:18,maxPitch:60,
+      maxBounds:IL?[[27.9,40.72],[29.98,41.62]]:[[b[0]-.01,b[1]-.008],[b[2]+.01,b[3]+.008]],attributionControl:false,localIdeographFontFamily:'"Barlow Condensed","Arial Narrow",sans-serif',fadeDuration:150});
     map.keyboard.disable();
     map.on("load",()=>{
       COL.forEach((col,i)=>map.addImage("moto"+i,drawMoto(col),{pixelRatio:2})); VORD.slice(1).forEach(vt=>map.addImage("v_"+vt,drawTruck(vt),{pixelRatio:2})); RIV.forEach((r,i)=>map.addImage("rv"+i,drawMoto(r.col),{pixelRatio:2}));
@@ -326,7 +327,8 @@ function start(hot){
     });
     map.on("dragstart",e=>{ if(e.originalEvent){ G.follow=false; $("fFollow").classList.remove("on"); } });
     map.on("touchstart",()=>G.touch=true); map.on("touchend",()=>G.touch=false); map.on("mousedown",()=>G.touch=true); map.on("mouseup",()=>G.touch=false);
-    map.on("click",e=>{ const t=e.originalEvent&&e.originalEvent.target; if(t&&t.closest&&t.closest(".maplibregl-marker")) return; if(G.sel) deselect(); else if(G.fsel) deselectJob(); });
+    map.on("click",e=>{ const t=e.originalEvent&&e.originalEvent.target; if(t&&t.closest&&t.closest(".maplibregl-marker")) return; if(G.sel) deselect(); else if(G.fsel) deselectJob();
+      else { const f=map.queryRenderedFeatures(e.point,{layers:["oth"]})[0]; if(f&&f.properties.id) selectDist(f.properties.id); else if(G.dsel){ G.dsel=null; ui(); } } });
     map.on("error",e=>console.warn(e&&e.error));
   }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
 }
@@ -357,7 +359,9 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
   else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
   else if(d.a==="depo") startDepo();
-  else if(d.dist) openDist(d.dist);
+  else if(d.dbuild) buildDist(d.dbuild);
+  else if(d.dsel){ setTab("map"); selectDist(d.dsel); if(IL) map.easeTo({center:IL[d.dsel].c,zoom:11,pitch:0,duration:700}); }
+  else if(d.a==="dback"){ G.dsel=null; ui(); setFollow(true); }
   else if(d.a==="careerclaim") careerClaim();
   else if(d.a==="req") reqDlg();
   else if(d.a==="reqtight"||d.a==="reqrel"){ G.reqTight=d.a==="reqtight"; reqDlg(); }
@@ -388,8 +392,9 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="doreset"){ try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem("fatih-ekspres-v1");}catch(e){} G.offers.forEach(o=>{removeMarker(o,"pm");removeMarker(o,"dm");}); G.offers=[];G.sel=null; S=fresh(); initStory(); initRct(); delete S.rct[G.hacer]; initShare(); rollDay(); initSeen(); G.thread=null; G.beatAt=S.t+3; G.own=null; tickShare(true); map.getSource("mahL").setData(mahLFC()); G.rv=mkRivals(); G.cd={}; G.card=null; G.zsel=null; G.cs=S.couriers.map(mkRun); G.cur=0; G.ctNext={}; G.upFor=-1; G.board=[]; G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } S.st.intro=1; G.nextSpawn=S.t+1; G.nextF=R(35,50); G.nextRain=R(150,240); if(G.rain) setRain(false); if(G.rush) setRush(false); shownMoney=S.money; refreshPoi(); closeDlg(); setTab("map"); setRoutes(true); setFollow(true); cloudAt=0; save(1); toast("Yeni şirket kuruldu."); }
 }
 addEventListener("pointerdown",()=>{G.gest=true;},{once:true});
+for(const ev of ["pointerup","pointercancel"]) document.addEventListener(ev,()=>{ if(G.down){ G.down=false; if(G.dirty) setTimeout(()=>{ if(!G.down) ui(); },60); } },true);
 for(const id of ["nav","dock","page","veil"]){ const el=$(id); el.addEventListener("click",act);
-  el.addEventListener("pointerdown",()=>{G.down=true;}); for(const ev of ["pointerup","pointercancel","pointerleave"]) el.addEventListener(ev,()=>{ G.down=false; if(G.dirty) setTimeout(()=>{ if(G.dirty&&!G.down) ui(); },80); }); }
+  el.addEventListener("pointerdown",()=>{G.down=true; G.downAt=performance.now();}); for(const ev of ["pointerup","pointercancel","pointerleave"]) el.addEventListener(ev,()=>{ G.down=false; if(G.dirty) setTimeout(()=>{ if(G.dirty&&!G.down) ui(); },80); }); }
 $("fb").addEventListener("click",()=>{ const o=G.offers.find(x=>x.id===+$("fb").dataset.id); if(o&&o.state==="offer") manualAssign(o); });
 $("goal").addEventListener("click",()=>goalTap($("goal").dataset.k));
 document.addEventListener("pointerdown",e=>{ const t=e.target.closest&&e.target.closest("button,.pin,.zn"); if(t&&!t.disabled){ SFX.tap(); buzz(6); } },true);

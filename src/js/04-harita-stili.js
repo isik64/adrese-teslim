@@ -16,12 +16,14 @@ function makeStyle(){
       fatih:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:D.fatih}}},
       lm:{type:"geojson",data:fc(lm)},wt:{type:"geojson",data:fc(wt)},poi:{type:"geojson",data:poiFC()},zones:{type:"geojson",data:fc([])},
       traffic:{type:"geojson",data:fc([])},route:{type:"geojson",data:fc([])},route2:{type:"geojson",data:fc([])},preview:{type:"geojson",data:fc([])},
-      me:{type:"geojson",data:fc([])}},
+      me:{type:"geojson",data:fc([])},trips:{type:"geojson",data:fc([])},tripsP:{type:"geojson",data:fc([])}},
     layers:[
       {id:"sea",type:"background",paint:{"background-color":"#06131d"}},
       {id:"oth",type:"fill",source:"oth",paint:{"fill-color":"#0b1722"}},
-      {id:"othu",type:"fill",source:"oth",filter:["==",["get","u"],1],paint:{"fill-color":"#2fd6c3","fill-opacity":.08}},
-      {id:"othl",type:"line",source:"oth",filter:["==",["get","u"],1],paint:{"line-color":"#2fd6c3","line-width":1.2,"line-opacity":.45,"line-dasharray":[2,2]}},
+      {id:"othu",type:"fill",source:"oth",filter:["==",["get","st"],2],paint:{"fill-color":"#2fd6c3","fill-opacity":["*",.07,["get","lv"]]}},
+      {id:"othb",type:"line",source:"oth",paint:{"line-color":"#5f7ea3","line-width":.7,"line-opacity":.45}},
+      {id:"otha",type:"line",source:"oth",filter:["==",["get","st"],1],paint:{"line-color":"#ffd166","line-width":1.8,"line-dasharray":[2,2],"line-opacity":.85}},
+      {id:"othl",type:"line",source:"oth",filter:["==",["get","st"],2],paint:{"line-color":"#2fd6c3","line-width":1.4,"line-opacity":.75}},
       {id:"mah",type:"fill",source:"mah",paint:{"fill-color":["interpolate",["linear"],["get","t"],0,"#0f1c2c",1,"#132438"]}},
       {id:"own",type:"fill",source:"mah",filter:["all",[">=",["get","o"],0],["==",["get","s"],1]],paint:{"fill-color":["match",["get","o"],0,"#2fd6c3",1,RIV[0].col,2,RIV[1].col,"#000000"],"fill-opacity":.18}},
       {id:"ownl",type:"line",source:"mah",filter:["==",["get","o"],0],paint:{"line-color":"#2fd6c3","line-width":1.6,"line-opacity":.75}},
@@ -54,6 +56,8 @@ function makeStyle(){
       {id:"othL",type:"symbol",source:"othL",layout:{"text-field":["get","n"],"text-font":F,"text-size":12,"text-letter-spacing":.2,"text-line-height":1.25},paint:{"text-color":"#4d6079"}},
       {id:"mahL",type:"symbol",source:"mahL",minzoom:13.4,maxzoom:16.2,layout:{"text-field":["get","n"],"text-font":F,"text-size":11,"text-letter-spacing":.16,"text-max-width":7},paint:{"text-color":"#6f86a8","text-halo-color":"#0a1420","text-halo-width":1.2}},
       {id:"lm",type:"symbol",source:"lm",minzoom:12.6,layout:{"text-field":["concat","◆ ",["get","n"]],"text-font":["Barlow Condensed Bold"],"text-size":["interpolate",["linear"],["zoom"],12.6,11,16,14.5],"text-letter-spacing":.06},paint:{"text-color":"#ffe2ae","text-halo-color":"#0a1420","text-halo-width":1.8}},
+      {id:"trips",type:"line",source:"trips",paint:{"line-color":["get","col"],"line-width":2,"line-opacity":.7,"line-dasharray":[2,2]}},
+      {id:"tripsP",type:"circle",source:"tripsP",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,4,13,7],"circle-color":["get","col"],"circle-stroke-color":"#0a1420","circle-stroke-width":2}},
       {id:"meg",type:"circle",source:"me",paint:{"circle-radius":["interpolate",["linear"],["zoom"],12,14,17,34],"circle-color":["coalesce",["get","rc"],"#2fd6c3"],"circle-blur":1,"circle-opacity":["case",["get","sel"],.5,.2],"circle-pitch-alignment":"map"}},
       {id:"me",type:"symbol",source:"me",layout:{"icon-image":["get","img"],"text-field":["get","n"],"text-font":F,"text-size":12,"text-offset":[0,2],"text-anchor":"top","text-allow-overlap":true,"text-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],12,["*",.7,["get","sz"]],15,["*",1.15,["get","sz"]],18,["*",1.75,["get","sz"]]],"icon-rotate":["get","b"],"icon-rotation-alignment":"map","icon-pitch-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true},paint:{"icon-opacity":["case",["get","shop"],.35,1],"text-color":"#eaf0f7","text-halo-color":"#0a1420","text-halo-width":1.5}}
     ]};

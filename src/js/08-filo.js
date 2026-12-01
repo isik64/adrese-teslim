@@ -124,7 +124,7 @@ function mkJob(k,o={}){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.
   const d=o.long==null?pick(ds):pick(o.long?ds.slice(-2):ds.slice(0,2)); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0];
   j.to=DEXT[d[0]].slice(0,2); j.sub=`Aracı firma · Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
 /* ilçe seferi: sahip olunan ilçelerden değer ve depo seviyesine göre seçilir */
-function ilceJob(j,o){ let ids=(S.dep||0)>=1?ownedList():Object.keys(ILV).filter(id=>id!=="fatih"&&IL&&IL[id]&&IL[id].adj.includes("fatih")); if(!ids.length||!IL) return null;
+function ilceJob(j,o){ let ids=o.dist?[o.dist]:(S.dep||0)>=1?ownedList():Object.keys(ILV).filter(id=>id!=="fatih"&&IL&&IL[id]&&IL[id].adj.includes("fatih")); if(!ids.length||!IL) return null;
   if(o.long!=null){ ids.sort((a,b)=>ilKm(a)-ilKm(b)); ids=o.long?ids.slice(-3):ids.slice(0,3); }
   let tot=0; const w=ids.map(id=>{ const x=ilV(id)*(dlv(id)||1); tot+=x; return x; }); let x=Math.random()*tot,id=ids[0]; for(let i=0;i<ids.length;i++){ x-=w[i]; if(x<=0){ id=ids[i]; break; } }
   const km=ilKm(id),asia=IL[id].asia,lv=Math.max(1,dlv(id));
@@ -149,13 +149,13 @@ function boardTick(){
   if(S.t>=G.nextJob){ for(const [k,n] of boardPlan()){ if(G.board.filter(j=>(j.ko||j.k)===k).length<n){ const j=k==="haul"?haulJob():k==="own"?ownJob():mkJob(k); if(j){ G.board.push(j); G.board.sort((a,b)=>VORD.indexOf(a.vt)-VORD.indexOf(b.vt)); } G.nextJob=S.t+R(2,5); break; } } }
   if(G.req&&S.t>=G.req.at){ const q=G.req; G.req=null; const k=q.vt==="panelvan"?pick(["dag","top"]):q.vt==="kamyonet"?"ilce":q.vt==="kamyon"?"sehir":"uzun",j=mkJob(k,{long:q.long});
     if(j){ j.ozel=1; j.tight=q.tight; j.pay=Math.round(j.pay*(q.tight?1.5:1.25)/10)*10; j.life*=1.6; j.lim=Math.round((j.gate?j.dur*60+150:j.dur*60+20)*(q.tight?1.3:1.8)); G.board.unshift(j); toast(`Santral buldu: <b>${j.t}</b> · ₺${fmt(j.pay)} · panonun başında`,"gold"); SFX.alert(); buzz(20); ui(); } else G.reqCd=0; }
-  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&!j.ozel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
+  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&!j.ozel&&!j.kont&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
     if(pool.length&&Math.random()<.5){ const j=pick(pool),r=pick(RIV); G.board=G.board.filter(x=>x!==j); toast(`<b>${r.n}</b> ${j.dest||j.t} işini kaptı.`,"bad"); if(G.tab==="map") SFX.steal(); } }
 }
 const jobLeft=j=>Math.max(0,j.born+j.life-S.t);
 const durTx=m=>m>=60?`${Math.floor(m/60)} sa ${Math.round(m%60)} dk`:m>=1?`${Math.round(m)} dk`:`${Math.round(m*60)} sn`;
 function jobCard(j){ const lk=!tierOk(j.vt),own=S.couriers.some(v=>canDo(v.vt,j)),f=jobLeft(j)/j.life;
-  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${j.ozel?" oz":""}${j.own?" own":""}${j.haul?" hl":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):j.ozel?"Özel iş":j.haul?"Mal çek":j.own?"Kendi malın":JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">${j.haul?`+${j.haul} koli`:"₺"+fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
+  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${j.ozel?" oz":""}${j.kont?" kt":""}${j.own?" own":""}${j.haul?" hl":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):j.kont?"Sözleşme":j.ozel?"Özel iş":j.haul?"Mal çek":j.own?"Kendi malın":JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">${j.haul?`+${j.haul} koli`:"₺"+fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
 function boardHtml(){ if(!G.board) return ""; const rq=G.req?`<button class="jb rq" data-a="req"><span class="jh">${ic("phone")}<i>Santral arıyor</i></span><b>${VT[G.req.vt].t} işi</b><span class="jm"><span class="num">${clockTx(G.req.at-S.t)}</span></span></button>`
     :`<button class="jb rq" data-a="req"><span class="jh">${ic("plus")}<i>Özel iş iste</i></span><b>Kendi işini seç</b><span class="jm"><span class="num">${S.t<(G.reqCd||0)?"Hat meşgul "+clockTx(G.reqCd-S.t):"%25 fazla öder"}</span></span></button>`;
   return `<div class="jbs" id="jbs">`+G.board.map(jobCard).join("")+rq+`</div>`; }
@@ -197,10 +197,10 @@ function jobHtml(j){ const K=JK[j.k],lk=!tierOk(j.vt),fit=G.cs.filter(c=>c.s.vt=
 function sendJob(j,c){ const why=sendWhy(j,c); if(why){ toast(why==="Şoför yok"?"Bu araca önce şoför ata: Filo sekmesi.":why==="Ehliyet"?"Şoförün ehliyeti bu araca yetmiyor.":why,"bad"); SFX.bad(); return; }
   if(j.own&&(S.stock||0)<j.koli){ toast("Stokta yeterli koli yok.","bad"); return; } if(j.own) S.stock-=j.koli;
   const cost=costFor(j,c.s.vt,c),k=oversize(c.s.vt,j); S.money-=cost; G.board=G.board.filter(x=>x!==j); const off=!!j.gate;
-  c.s.run={k:j.k,t:j.t,dest:j.dest||null,gate:j.gate||null,off,pay:payFor(j,c),xp:j.xp,dur:j.dur,n:j.n||0,done:0,ph:"go",ov:k,ozel:j.ozel||0,dl:j.ozel?Date.now()+j.lim*1000:0,base:j.pay,to:j.to||null,haul:j.haul||0,own:j.own||0,kb:j.ko||j.k};
+  c.s.run={k:j.k,t:j.t,dest:j.dest||null,gate:j.gate||null,off,pay:payFor(j,c),xp:j.xp,dur:j.dur,n:j.n||0,done:0,ph:"go",ov:k,ozel:j.ozel||0,dl:j.ozel?Date.now()+j.lim*1000:0,base:j.pay,to:j.to||null,haul:j.haul||0,own:j.own||0,kb:j.ko||j.k,kont:j.kont||0};
   c.stops=off||j.haul?[{type:"load",node:G.depot},{type:"gate",node:GATES[j.gate].node}]:j.k==="dag"?[{type:"load",node:G.depot}].concat(j.pts.map(p=>({type:"drop2",node:p.node,m:p.m}))):j.pts.map(p=>({type:"pick2",node:p.node,m:p.m})).concat([{type:"unload",node:G.depot}]);
   c.dwell=null; replan(c); G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } map.getSource("preview").setData(fc([]));
-  G.cur=G.cs.indexOf(c); SFX.accept(); buzz(10);
+  G.cur=G.cs.indexOf(c); SFX.accept(); dispatchSound(c.s.vt); buzz(10);
   toast(k>=2?`<b>${vName(c)}</b> ${VT[c.s.vt].t.toLocaleLowerCase("tr-TR")} ile ${j.t.toLocaleLowerCase("tr-TR")} işine çıktı. Mahalle camdan bakıyor. · gider −₺${fmt(cost)}`:`<b>${vName(c)}</b> yola çıktı · ${j.dest||j.t}${cost?` · gider −₺${fmt(cost)}`:""}`,k?"gold":"");
   setFollow(true); ui(); save(1); }
 
@@ -210,7 +210,7 @@ function dwellFor(c,st){ if(st.type==="post") return .2; if(st.type==="fuel") re
   if(st.type==="load") return c.s.vt==="panelvan"?5:c.s.vt==="kamyonet"?7:10; if(st.type==="drop2"||st.type==="pick2") return (st.type==="drop2"?4.5:5)*(1+.35*((c.s.run&&c.s.run.ov)||0)); if(st.type==="unload") return c.s.run&&c.s.run.off?4:5; return .3; }
 function freightArrive(c,st){ const r=c.s.run;
   if(st.type==="park"||!r) return;
-  if(st.type==="load"){ r.ph="yol"; floater([c.lon,c.lat],"Yüklendi",r.dest||"",null); if(G.cs[G.cur]===c) SFX.pick(); }
+  if(st.type==="load"){ r.ph="yol"; if(G.cs[G.cur]===c&&c.s.vt!=="panelvan") reverseBeep(); floater([c.lon,c.lat],"Yüklendi",r.dest||"",null); if(G.cs[G.cur]===c) SFX.pick(); }
   else if(st.type==="drop2"||st.type==="pick2"){ r.done++; floater([c.lon,c.lat],st.type==="drop2"?`${r.done}/${r.n} teslim`:`${r.done}/${r.n} alındı`,"","#9ff3e6"); if(G.cs[G.cur]===c) SFX.coin();
     if(st.m>=0) addShare(st.m,0,.5);
     if(st.type==="drop2"&&r.done>=r.n){ finishRun(c,false); c.stops=[{type:"park",node:G.depot}]; } }
@@ -222,7 +222,7 @@ function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const lat
   const cut=Math.round(r.pay*c.s.cut),net=r.pay-cut,before=level().l;
   if(r.ozel&&!silent) setTimeout(()=>toast(late?`Özel iş <b>geç</b> teslim edildi. Müşteri: "Bir dahaki sefere güvercinle yollayın." Ücret kesildi.`:`Özel iş <b>zamanında</b>! Müşteri memnun, dolgun ödeme.`,late?"bad":"gold"),400);
   if(r.haul){ const add=Math.min(r.haul,Math.max(0,stockCap()-(S.stock||0))); S.stock=(S.stock||0)+add; S.cc.haul=(S.cc.haul||0)+1; if(!silent) setTimeout(()=>toast(`Depoya <b>${add} koli</b> girdi · stok ${stockTx()}${add<r.haul?" · raflar doldu, fazlası satıldı":""}`,"gold"),300); }
-  if(r.own) S.cc.own=(S.cc.own||0)+1;
+  if(r.own) S.cc.own=(S.cc.own||0)+1; if(r.kont) kDone(r.kont);
   if(toTill) S.till=(S.till||0)+net; else { S.money+=net; G.rateAcc+=net; }
   S.earned+=net; S.paidCut+=cut; S.xp+=r.xp; S.cc[r.k]=(S.cc[r.k]||0)+1; c.s.del++; c.s.run=null; c.away=false;
   dEmit(r.k==="dag"||r.k==="top"?"dag":"sefer"); dEmit("earn",net);

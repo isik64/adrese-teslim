@@ -475,3 +475,6 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 /* basınca küçülme kaldırıldı: kenardan basılan düğme parmağın altından kayıp dokunuşu kaçırıyordu */
 button:not([disabled]):active,#nav button:active,.cc:active,.thr:active,.fab:active,.btn:active,.card:active{transform:none}
 #nav button:active,.cc:active,.jb:active{background-color:rgba(47,214,195,.08)}
+.jb.kt{border-color:#7fb2ff;background:linear-gradient(160deg,#10223d,#102033 70%)}
+.jb.kt .jh{color:#9cc4ff}
+.vc.dc .n small{white-space:normal}

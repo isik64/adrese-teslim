@@ -93,7 +93,7 @@ function assign(o,q,manual){
   q.c.stops=q.arr; replan(q.c);
   if(G.sel===o){ G.sel=null; map.getSource("preview").setData(fc([])); }
   const el=o.pm.getElement(); el.classList.remove("sel","rvl"); el.classList.add("acc"); el.style.setProperty("--kc",COL[G.cs.indexOf(q.c)%4]); dropMarker(o,false);
-  if(manual){ SFX.accept(); emit("manual"); } if(o.firsat){ emit("firsat"); dEmit("firsat"); toast(`Fırsat <b>${q.c.s.name}</b>'e verildi · ₺${o.pay}`,"gold"); }
+  if(manual){ SFX.accept(); dispatchSound("motor"); emit("manual"); } if(o.firsat){ emit("firsat"); dEmit("firsat"); toast(`Fırsat <b>${q.c.s.name}</b>'e verildi · ₺${o.pay}`,"gold"); }
   ui();
 }
 function dispatch(){
@@ -206,7 +206,7 @@ function upRows(i,c){ let h=`<div class="ups">`; const j=inShop(c)?c.s.job:null;
   const U=upsOf(c); for(const k in U){ const u=U[k],l=c.s.up[k],n=u.lv[l+1]; const run=j&&j.key===k; if(n) n.cc=upCost(c,n);
     h+=`<div class="upr"><span class="d">${ic(u.ic)}</span><span class="n"><b>${u.t}</b><small>${u.lv[l].d}${n?` → ${n.d}`:" · en üst"}</small>${run?bar(1-(j.until-Date.now())/(j.total*1000),"cy"):""}</span>${run?`<span class="num">${clockTx((j.until-Date.now())/1000)}</span>`:n?`<button class="btn xs ${S.money>=n.cc&&!j?"gold":"ghost"}" data-up="${i}:${k}" ${j?"disabled":""}>₺${fmt(n.cc)} · ${clockTx(n.s)}</button>`:`<span class="lbl">Tamam</span>`}</div>`; }
   return h+`</div>`; }
-const PAGES={gal:pageGal,fleet:pageFleetAll,biz:pageBiz,co:pageCo};
+const PAGES={gal:pageGal,fleet:pageFleetAll,biz:pageKont,co:pageCo};
 /* yeniden çizim: sayfa her saniye baştan yazılmaz, yalnızca değişen düğümler güncellenir.
    Böylece parmağın altındaki düğme yer değiştirmez, kaydırma yeri kaybolmaz. */
 function morph(el,html){ const t=document.createElement("template"); t.innerHTML=html; patchKids(el,t.content); }
@@ -281,7 +281,7 @@ function second(){
   if(S.t>G.nextSpawn){ if(open<max) spawnOffer({near:S.delivered===0&&open===0}); G.nextSpawn=S.t+(G.rush?R(3,6):R(6,10))*(open<2?.5:1)/(1+.25*(G.cs.length-1))/ph.rate; }
   for(const pi in S.contracts){ if(!(pi in G.ctNext)) G.ctNext[pi]=S.t+R(4,14); if(S.t>G.ctNext[pi]){ spawnOffer({pi:+pi}); G.ctNext[pi]=S.t+G.biz[pi].iv*R(.85,1.15)*(G.rush?.7:1)/Math.max(.6,ph.rate); } }
   if(S.t>G.nextF){ if(S.delivered>=2&&!G.offers.some(o=>o.firsat)) spawnOffer({firsat:true}); G.nextF=S.t+R(45,75); }
-  for(const f of [tickZones,dispatch,finishJobs,maybeCard,freightTick,rollDay,distTick,tripsTick]) try{ f(); }catch(e){ console.error(f.name,e); }   // bir sistem hata verirse diğerleri çalışmaya devam eder
+  for(const f of [tickZones,dispatch,finishJobs,maybeCard,freightTick,rollDay,distTick,tripsTick,kTick]) try{ f(); }catch(e){ console.error(f.name,e); }   // bir sistem hata verirse diğerleri çalışmaya devam eder
   if(S.rules.autoFuel) for(const c of G.cs) if(c.s.vt==="motor"&&c.s.dr>=0&&c.s.fuel<.22) goFuel(c,false);
   const r=isRush(clockMin()); if(r!==G.rush) setRush(r);
   if(!G.rain&&S.t>G.nextRain){ G.rainUntil=S.t+R(70,110); setRain(true); } else if(G.rain&&S.t>G.rainUntil){ setRain(false); G.nextRain=S.t+R(240,400); }
@@ -306,6 +306,7 @@ function start(hot){
     buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
     if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(["bayrampasa","eyupsultan","zeytinburnu","beyoglu","sisli","besiktas"].map(id=>[id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
     if(S.stock==null) S.stock=0;
+    { const ids=Object.keys(S.contracts||{}); if(ids.length){ const back=ids.reduce((a,k)=>a+((S.contracts[k]&&S.contracts[k].paid)||0),0); S.money+=back; S.contracts={}; G.ctRefund=back; } }   // eski esnaf sözleşmeleri kalktı: ödenen bedel iade
     try{ if(S.car<0||S.cv!==4){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=4; } }catch(e){ console.error(e); S.car=Math.max(0,S.car|0); } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
     initZones(); try{ rollDay(); }catch(e){ console.error(e); S.day=null; rollDay(); } G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
     $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); try{ const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; }catch(e){ console.error(e); LMX=[]; G.lmk=fc([]); } G.bld=genBuildings();
@@ -325,6 +326,7 @@ function start(hot){
       if(isRush(clockMin())) setRush(true);
       $("boot").classList.add("off"); last=performance.now(); requestAnimationFrame(frame);
       if(away||back.n) awayDlg(away,back); else if(!S.st.intro){ S.st.intro=1; introDlg(); }
+      if(G.ctRefund!=null) setTimeout(()=>toast(`Esnaf sözleşmeleri kalktı, yerine kurumsal sözleşmeler geldi${G.ctRefund?` · ödediğin ₺${fmt(G.ctRefund)} iade edildi`:""}`,"gold"),1500);
     });
     map.on("dragstart",e=>{ if(e.originalEvent){ G.follow=false; $("fFollow").classList.remove("on"); } });
     map.on("touchstart",()=>G.touch=true); map.on("touchend",()=>G.touch=false); map.on("mousedown",()=>G.touch=true); map.on("mouseup",()=>G.touch=false);
@@ -365,6 +367,8 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
   else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
   else if(d.a==="depo") startDepo();
+  else if(d.ksign) kSign(+d.ksign);
+  else if(d.kbid){ const [id,b,m]=d.kbid.split(":"); kBid(+id,+b,+m); }
   else if(d.dbuild) buildDist(d.dbuild);
   else if(d.dsel){ setTab("map"); selectDist(d.dsel); if(IL) map.easeTo({center:IL[d.dsel].c,zoom:11,pitch:0,duration:700}); }
   else if(d.a==="dback"){ G.dsel=null; ui(); setFollow(true); }

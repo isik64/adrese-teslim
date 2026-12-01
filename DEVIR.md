@@ -60,6 +60,10 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - `src/js/12-arac-sesleri.js`: ekran ortasına yakın en fazla 3 araç; yaklaşırken yükselip incelen, uzaklaşırken kalınlaşıp sönen motor sesi (Doppler). Motor, araba (panelvan, kamyonet) ve dizel (kamyon, tır, takırtı modülasyonuyla) ayrı tını. Depoda yükleme yapan büyük araçta geri vites bipi. Takip edilen araç kısık. Şirket sekmesinde "Araç sesleri" anahtarı (`S.vsnd`). Sesler kodla üretiliyor; geliştiren taraf duyamıyor, yalnızca ölçebiliyor.
 - Ayrıca açılış hatası: 6 ilçelik eski sistemden kalan `DISTS` adı, ilerlemiş eski kayıtların çevirisinde duruyordu; ana ekrandaki oyun açılmıyordu. Düzeltildi.
 
+**Onuncu tur.**
+- Sürekli çalan, kodla üretilmiş motor sesi kullanıcıya "kafa şişirici" geldi; kaldırıldı. Sesler artık olaya bağlı ve gerçek kayıt dosyalarından çalıyor (`12-arac-sesleri.js`). Aracı göreve gönderince sınıfına göre `motor.mp3`, `araba.mp3` ya da `dizel.mp3`, ardından `trafik.mp3`. Arada bir (40-110 sn'de) arkadan kısık bir motor sesi. Bu dosyalar henüz yok, kullanıcıdan bekleniyor; yokken sessiz. Geri vites bipi kodla, büyük araç depoda yüklenirken üç kez.
+- Esnaf sözleşmeleri ve eski ihaleler kaldırıldı; eski kayıtta ödenen bedel iade ediliyor. Yerine kurumsal sözleşmeler geldi (`13-sozlesme.js`, `S.kont`). Firmalar sahip olunan ilçelerden teklif verir (uydurma adlar): N oyun günü × günde Q sefer, ücret çarpanı, prim, teminat, eksik sefer cezası. Sözleşmeli işler panoya kendiliğinden düşer, rakip kapamaz. Gün sonunda eksik sefer cezası ve itibar kaybı; bitişte prim, teminat iadesi ve itibar. Büyük işler (kamyon/tır ya da değeri yüksek ilçe) ihaleye çıkar: üç teklif, şans fiyat ve itibara bağlı. Aynı anda en fazla 1 + depo seviyesi + şube/6 sözleşme. Alt menüde "İşletmeler" yerine "Sözleşme".
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

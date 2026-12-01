@@ -633,7 +633,13 @@ const inShop=c=>!!(c.s.job&&Date.now()<c.s.job.until);
 
 /* ================= ses ================= */
 let AC=null,MG=null;
-function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
+/* iPhone: ses oturumu "playback" olursa yan taraftaki sessiz anahtarı web sesini kesmez (iOS 17+).
+   Ses sistemi parmak kalkınca (touchend/click) açılır; parmak değdiği anda açılırsa bazı iOS sürümlerinde kilitli kalır. */
+function audioSessionPlayback(){ try{ if(navigator.audioSession&&navigator.audioSession.type!=="playback") navigator.audioSession.type="playback"; }catch(e){} }
+function audioUnlock(){ G.gest=true; if(!S.sound) return; audioSessionPlayback(); const A=ac(); if(!A) return; if(A.state!=="running") A.resume();
+  if(!G.unlocked){ G.unlocked=1; try{ const b=A.createBuffer(1,1,22050),s=A.createBufferSource(); s.buffer=b; s.connect(A.destination); s.start(0); }catch(e){} } }
+for(const ev of ["touchend","click","keydown"]) document.addEventListener(ev,audioUnlock,true);
+function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ audioSessionPlayback(); AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
   if(AC.state==="suspended") AC.resume(); loadKasa(); return AC; }catch(e){ return null; } }
 /* gerçek kasa sesi (kasa.mp3, oyuncunun gönderdiği kayıt, başındaki sessizlik kırpıldı): ₺1.000 ve üstü kazançta çalar */
 let KASA=null,kasaLoading=false;
@@ -1192,6 +1198,8 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="tofleet") setTab("fleet");
   else if(d.a==="autofuel"){ S.rules.autoFuel=S.rules.autoFuel?0:1; ui(); }
   else if(d.a==="recand"){ if(S.money<150){ toast("₺150 gerekiyor.","bad"); return; } S.money-=150; genCands(); ui(); }
+  else if(d.a==="sndtest"){ audioUnlock(); const A=ac(); setTimeout(()=>{ playKasa()||SFX.cash(); setTimeout(()=>sndPlay("trafik",.7,4,null,.3),1400); },150);
+    const st=k=>SND.buf[k]?"hazır":SND.buf[k]===null?"yok":"yükleniyor"; setTimeout(()=>toast(`Ses sistemi: <b>${A?A.state:"kapalı"}</b> · kasa ${KASA?"hazır":"yükleniyor"} · trafik ${st("trafik")} · ezan ${st("ezan")}${S.sound?"":" · Ses anahtarı kapalı"}`),700); }
   else if(d.a==="vsnd"){ S.vsnd=S.vsnd===0?1:0; ui(); save(1); }
   else if(d.a==="sound"){ S.sound=!S.sound; if(S.sound) ui(); save(1); }
   else if(d.a==="reset") openDlg("reset");
@@ -1403,7 +1411,7 @@ function pageCo(){ const lv=level(),ts=totalShare(),d=S.day;
   h+=`<span class="lbl sect">Hesaplar</span><div class="grid4"><div class="fact"><span class="lbl">Net kazanç</span><span class="num">₺${fmt(S.earned)}</span></div><div class="fact"><span class="lbl">Prim gideri</span><span class="num">₺${fmt(S.paidCut)}</span></div><div class="fact"><span class="lbl">Yakıt gideri</span><span class="num">₺${fmt(S.paidFuel)}</span></div><div class="fact"><span class="lbl">Zamanında</span><span class="num">${S.delivered?Math.round(S.ontime/S.delivered*100):0}%</span></div></div>
   <div class="blk rowb"><div><span class="lbl">Kayıt</span><p class="hint">${CLOUD?(cloudOk?"Hesabına kaydediliyor · son kayıt "+new Date(cloudOk).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Hesabına bağlandı, ilk kayıt birazdan"):"Yalnızca bu cihazda saklanıyor"}</p></div></div>
   <div class="blk rowb"><div><span class="lbl">3B binalar</span><p class="hint">Telefon ısınır ya da takılırsa kapat.</p></div><button class="sw${S.gfx===0?"":" on"}" data-a="gfx" aria-label="3B binalar"><i></i></button></div>
-  <div class="blk rowb"><div><span class="lbl">Ses</span></div><button class="sw${S.sound?" on":""}" data-a="sound" aria-label="Ses"><i></i></button></div>
+  <div class="blk rowb"><div><span class="lbl">Ses</span><p class="hint">Ses gelmiyorsa telefonun sessiz anahtarına ve ses düzeyine bak, sonra testi çalıştır.</p></div><button class="btn xs ghost" data-a="sndtest">Ses testi</button><button class="sw${S.sound?" on":""}" data-a="sound" aria-label="Ses"><i></i></button></div>
   <div class="blk rowb"><div><span class="lbl">Araç sesleri</span><p class="hint">Yakınlaşınca şehir trafiği, akşam 18:00'de ezan, göreve gönderince araç sesi, yanaşan kamyonda geri vites bipi. Para ₺1.000'i geçince kasa çalar.</p></div><button class="sw${S.vsnd===0?"":" on"}" data-a="vsnd" aria-label="Araç sesleri"><i></i></button></div>
   <div class="road"><b>Yol haritası.</b> Sırada: Gebze aktarma deposu · şube ve müdür · İstanbul'un öbür ilçeleri · 3B garaj. İşletme ve rakip adları örnektir; sokaklar ve mahalleler gerçektir. © OpenStreetMap katkıda bulunanlar.</div>
   <button class="btn xs ghost wide" data-a="reset">Baştan başla</button>`; return h; }

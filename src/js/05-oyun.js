@@ -396,6 +396,8 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="tofleet") setTab("fleet");
   else if(d.a==="autofuel"){ S.rules.autoFuel=S.rules.autoFuel?0:1; ui(); }
   else if(d.a==="recand"){ if(S.money<150){ toast("₺150 gerekiyor.","bad"); return; } S.money-=150; genCands(); ui(); }
+  else if(d.a==="sndtest"){ audioUnlock(); const A=ac(); setTimeout(()=>{ playKasa()||SFX.cash(); setTimeout(()=>sndPlay("trafik",.7,4,null,.3),1400); },150);
+    const st=k=>SND.buf[k]?"hazır":SND.buf[k]===null?"yok":"yükleniyor"; setTimeout(()=>toast(`Ses sistemi: <b>${A?A.state:"kapalı"}</b> · kasa ${KASA?"hazır":"yükleniyor"} · trafik ${st("trafik")} · ezan ${st("ezan")}${S.sound?"":" · Ses anahtarı kapalı"}`),700); }
   else if(d.a==="vsnd"){ S.vsnd=S.vsnd===0?1:0; ui(); save(1); }
   else if(d.a==="sound"){ S.sound=!S.sound; if(S.sound) ui(); save(1); }
   else if(d.a==="reset") openDlg("reset");

@@ -1,6 +1,12 @@
 /* ================= ses ================= */
 let AC=null,MG=null;
-function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
+/* iPhone: ses oturumu "playback" olursa yan taraftaki sessiz anahtarı web sesini kesmez (iOS 17+).
+   Ses sistemi parmak kalkınca (touchend/click) açılır; parmak değdiği anda açılırsa bazı iOS sürümlerinde kilitli kalır. */
+function audioSessionPlayback(){ try{ if(navigator.audioSession&&navigator.audioSession.type!=="playback") navigator.audioSession.type="playback"; }catch(e){} }
+function audioUnlock(){ G.gest=true; if(!S.sound) return; audioSessionPlayback(); const A=ac(); if(!A) return; if(A.state!=="running") A.resume();
+  if(!G.unlocked){ G.unlocked=1; try{ const b=A.createBuffer(1,1,22050),s=A.createBufferSource(); s.buffer=b; s.connect(A.destination); s.start(0); }catch(e){} } }
+for(const ev of ["touchend","click","keydown"]) document.addEventListener(ev,audioUnlock,true);
+function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ audioSessionPlayback(); AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
   if(AC.state==="suspended") AC.resume(); loadKasa(); return AC; }catch(e){ return null; } }
 /* gerçek kasa sesi (kasa.mp3, oyuncunun gönderdiği kayıt, başındaki sessizlik kırpıldı): ₺1.000 ve üstü kazançta çalar */
 let KASA=null,kasaLoading=false;

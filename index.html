@@ -1090,7 +1090,7 @@ function start(hot){
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
     G.depot=nearestNode(DEPOT[0],DEPOT[1]); for(const k of Object.keys(S.contracts)) if(!D.pois[k]) delete S.contracts[k];
     buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
-    if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(DISTS.map(x=>[x.id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
+    if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(["bayrampasa","eyupsultan","zeytinburnu","beyoglu","sisli","besiktas"].map(id=>[id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
     if(S.stock==null) S.stock=0;
     try{ if(S.car<0||S.cv!==4){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=4; } }catch(e){ console.error(e); S.car=Math.max(0,S.car|0); } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
     initZones(); try{ rollDay(); }catch(e){ console.error(e); S.day=null; rollDay(); } G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();

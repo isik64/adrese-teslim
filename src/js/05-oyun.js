@@ -255,7 +255,9 @@ function drawRain(dt){ if(!G.rain) return; rx.clearRect(0,0,rc.width,rc.height);
 /* ================= ana döngü ================= */
 let last=0,acc1=0,accR=0,accS=0,accU=0,dashT=0,dashI=-1;
 const DASH=[[0,4,3],[.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,.5],[3,4,0],[0,.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,.5]];
-function frame(ts){
+function frame(ts){ requestAnimationFrame(frame);   // önce bir sonraki kareyi iste: bu karede hata olsa bile oyun durmaz
+  try{ frameBody(ts); }catch(e){ if(!G.errAt||performance.now()-G.errAt>5000){ G.errAt=performance.now(); console.error(e); } } }
+function frameBody(ts){
   const dt=Math.min(.1,(ts-last)/1000||0); last=ts; S.t+=dt;
   for(const c of G.cs) moveCourier(c,dt);
   for(const v of G.rv) moveRival(v,dt);
@@ -270,7 +272,6 @@ function frame(ts){
   acc1+=dt; if(acc1>.33){ acc1=0; second(); }
   accU+=dt; if(accU>1){ accU=0; ui(); }
   accS+=dt; if(accS>6){ accS=0; save(); }
-  requestAnimationFrame(frame);
 }
 function second(){
   for(const o of G.offers.slice()){ if(o.state==="offer"&&S.t>o.born+o.life){ if(G.sel===o) deselect(); removeMarker(o,"pm"); removeMarker(o,"dm"); G.offers=G.offers.filter(x=>x!==o); S.missed++;
@@ -279,7 +280,7 @@ function second(){
   if(S.t>G.nextSpawn){ if(open<max) spawnOffer({near:S.delivered===0&&open===0}); G.nextSpawn=S.t+(G.rush?R(3,6):R(6,10))*(open<2?.5:1)/(1+.25*(G.cs.length-1))/ph.rate; }
   for(const pi in S.contracts){ if(!(pi in G.ctNext)) G.ctNext[pi]=S.t+R(4,14); if(S.t>G.ctNext[pi]){ spawnOffer({pi:+pi}); G.ctNext[pi]=S.t+G.biz[pi].iv*R(.85,1.15)*(G.rush?.7:1)/Math.max(.6,ph.rate); } }
   if(S.t>G.nextF){ if(S.delivered>=2&&!G.offers.some(o=>o.firsat)) spawnOffer({firsat:true}); G.nextF=S.t+R(45,75); }
-  tickZones(); dispatch(); finishJobs(); maybeCard(); freightTick(); rollDay();
+  for(const f of [tickZones,dispatch,finishJobs,maybeCard,freightTick,rollDay]) try{ f(); }catch(e){ console.error(f.name,e); }   // bir sistem hata verirse diğerleri çalışmaya devam eder
   if(S.rules.autoFuel) for(const c of G.cs) if(c.s.vt==="motor"&&c.s.dr>=0&&c.s.fuel<.22) goFuel(c,false);
   const r=isRush(clockMin()); if(r!==G.rush) setRush(r);
   if(!G.rain&&S.t>G.nextRain){ G.rainUntil=S.t+R(70,110); setRain(true); } else if(G.rain&&S.t>G.rainUntil){ setRain(false); G.nextRain=S.t+R(240,400); }
@@ -302,7 +303,8 @@ function start(hot){
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
     G.depot=nearestNode(DEPOT[0],DEPOT[1]); for(const k of Object.keys(S.contracts)) if(!D.pois[k]) delete S.contracts[k];
     buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
-    if(S.car<0||S.cv!==2){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=2; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
+    if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(DISTS.map(x=>[x.id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
+    if(S.car<0||S.cv!==3){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=3; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
     initZones(); rollDay(); G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
     $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); { const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; } G.bld=genBuildings();
     G.cs=S.couriers.map(mkRun); G.cur=0; G.follow=true; const c0=G.cs[0], b=D.bbox;
@@ -324,7 +326,7 @@ function start(hot){
     });
     map.on("dragstart",e=>{ if(e.originalEvent){ G.follow=false; $("fFollow").classList.remove("on"); } });
     map.on("touchstart",()=>G.touch=true); map.on("touchend",()=>G.touch=false); map.on("mousedown",()=>G.touch=true); map.on("mouseup",()=>G.touch=false);
-    map.on("click",()=>{ if(G.sel) deselect(); else if(G.fsel) deselectJob(); });
+    map.on("click",e=>{ const t=e.originalEvent&&e.originalEvent.target; if(t&&t.closest&&t.closest(".maplibregl-marker")) return; if(G.sel) deselect(); else if(G.fsel) deselectJob(); });
     map.on("error",e=>console.warn(e&&e.error));
   }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
 }
@@ -355,6 +357,7 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
   else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
   else if(d.a==="depo") startDepo();
+  else if(d.dist) openDist(d.dist);
   else if(d.a==="careerclaim") careerClaim();
   else if(d.a==="req") reqDlg();
   else if(d.a==="reqtight"||d.a==="reqrel"){ G.reqTight=d.a==="reqtight"; reqDlg(); }

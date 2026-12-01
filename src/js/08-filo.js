@@ -20,7 +20,7 @@ const vRank=vt=>VORD.indexOf(vt);
 /* depo kademeleri = bölümler. Her kademe yeni araç sınıfını ve yeni sefer bölgesini açar. */
 const DEPO=[
  {t:"Aksaray dükkânı",b:"Bölüm 1 · Mahalle",d:"Bir tezgâh, bir çaycı, bir motor. İş sahası Fatih.",ic:"home"},
- {t:"Rampalı depo",b:"Bölüm 2 · İlçe dışı",c:6000,s:180,lvl:4,vt:"kamyonet",d:"Yükleme rampası ve kamyonet park yeri. Bayrampaşa, Eyüp, Zeytinburnu, Beyoğlu, Şişli ve Beşiktaş'a sefer açılır.",fun:"Rampa geldi; artık koliyi sırtta taşımak yok.",dist:["bayrampasa","eyupsultan","zeytinburnu","beyoglu","sisli","besiktas"]},
+ {t:"Rampalı depo",b:"Bölüm 2 · İlçe dışı",c:6000,s:180,lvl:4,vt:"kamyonet",d:"Yükleme rampası ve kamyonet park yeri. Bayrampaşa'ya sefer açılır; Eyüp, Zeytinburnu, Beyoğlu, Şişli ve Beşiktaş sırayla, ruhsatla açılır.",fun:"Rampa geldi; artık koliyi sırtta taşımak yok.",dist:["bayrampasa","eyupsultan","zeytinburnu","beyoglu","sisli","besiktas"]},
  {t:"Aktarma merkezi",b:"Bölüm 3 · Sanayi hattı",c:18000,s:480,lvl:7,vt:"kamyon",d:"Forklift, kantar, gece vardiyası. Gebze, Tuzla, İzmit ve Hadımköy seferleri açılır.",fun:"Forkliftçi Ramazan işe başladı; kendisi forklifti 'Şimşek' diye çağırıyor."},
  {t:"Lojistik üssü",b:"Bölüm 4 · Uzun yol",c:50000,s:900,lvl:10,vt:"tir",d:"Tır parkı ve dorse sahası. Adapazarı, Bursa, Ankara, İzmir ve Kapıkule seferleri açılır.",fun:"Dorse sahası o kadar büyük ki çaycı artık bisikletle dolaşıyor."}];
 const depFor=vt=>DEPO.findIndex(x=>x.vt===vt);   // -1: dükkân yeter
@@ -33,7 +33,7 @@ const KURS={C:{t:"C ehliyeti",need:"B",c:1500,s:180,d:"Kamyon kullanabilir"},CE:
 const GATES={d100:{n:"D-100",s:"Anadolu, Gebze, Ankara",ll:[28.9243,41.0197]},sahil:{n:"Sahil yolu",s:"Bakırköy, Trakya",ll:[28.9039,40.9804]},edk:{n:"Edirnekapı",s:"Hal, Eyüp, TEM",ll:[28.9357,41.0314]},ata:{n:"Atatürk Köprüsü",s:"Beyoğlu, Şişli",ll:[28.9678,41.0254]}};
 // [varış, kapı, süre (gerçek dakika), ücret]
 const DEST={
- ilce:[["Bayrampaşa Hal","edk",9,1300],["Zeytinburnu tekstil","sahil",8,1150],["Beyoğlu mağazaları","ata",7,1050],["Şişli plazaları","ata",11,1600],["Eyüp toptancılar","edk",8,1200],["Bakırköy AVM","sahil",12,1750]],
+ ilce:[["Bayrampaşa Hal","edk",9,1300,"bayrampasa"],["Eyüp toptancılar","edk",8,1200,"eyupsultan"],["Zeytinburnu tekstil","sahil",8,1150,"zeytinburnu"],["Beyoğlu mağazaları","ata",7,1050,"beyoglu"],["Şişli plazaları","ata",11,1600,"sisli"],["Beşiktaş çarşı","ata",12,1750,"besiktas"]],
  sehir:[["Gebze OSB","d100",40,5400],["Tuzla tersane","d100",45,6000],["İzmit liman","d100",58,7600],["Hadımköy lojistik","sahil",32,4400],["Çorlu sanayi","sahil",50,6800]],
  uzun:[["Adapazarı · Hendek OSB","d100",130,17500],["Bursa · Nilüfer OSB","d100",170,22500],["Ankara · Ostim","d100",300,39000],["İzmir · Kemalpaşa","sahil",420,54000],["Edirne · Kapıkule","sahil",200,26000]]};
 const JK={dag:{vt:"panelvan",t:"Kargo dağıtımı",life:[150,240]},top:{vt:"panelvan",t:"Esnaf toplama",life:[150,240]},
@@ -118,7 +118,8 @@ function mkJob(k,o={}){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.
     j.n=pts.length; j.pts=pts; j.km=km; j.pay=Math.round((150+j.n*60+km*30)/10)*10; j.cost=Math.round(j.pay*.06/5)*5; j.xp=40+j.n*7;
     j.dur=(km*1000/(8.3*TIME_SCALE*VT.panelvan.spd)+j.n*(k==="dag"?5.5:6.5)+8)/60;
     const ms=[...new Set(pts.map(p=>D.mah[p.m].nm))]; j.t=k==="dag"?`${j.n} adrese koli`:`${j.n} dükkândan toplama`; j.sub=ms.slice(0,3).join(", ")+(ms.length>3?"…":""); return j; }
-  const ds=DEST[k].slice().sort((a,b)=>a[2]-b[2]),d=o.long==null?pick(ds):pick(o.long?ds.slice(-2):ds.slice(0,2)); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
+  let src=DEST[k]; if(k==="ilce"&&(S.dep||0)>=1){ src=src.filter(d=>distOpen(d[4])); if(!src.length) return null; }
+  const ds=src.slice().sort((a,b)=>a[2]-b[2]),d=o.long==null?pick(ds):pick(o.long?ds.slice(-2):ds.slice(0,2)); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
 function boardTick(){
   for(const j of G.board.slice()) if(S.t>j.born+j.life&&G.fsel!==j){ G.board=G.board.filter(x=>x!==j); }
   if(S.t>=G.nextJob){ for(const [k,n] of boardPlan()){ if(G.board.filter(j=>j.k===k).length<n){ const j=mkJob(k); if(j){ G.board.push(j); G.board.sort((a,b)=>VORD.indexOf(a.vt)-VORD.indexOf(b.vt)); } G.nextJob=S.t+R(2,5); break; } } }
@@ -225,19 +226,33 @@ function freightTick(){
 function othFC(){ return fc(D.others.map(o=>({type:"Feature",properties:{u:distOpen(o.id)?1:0},geometry:{type:"MultiPolygon",coordinates:o.p}}))); }
 function othLFC(){ return fc(D.others.map(o=>{ let best=null,ba=0; for(const p of o.p){ const r=p[0]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,sx=0,sy=0; for(const q of r){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);sx+=q[0];sy+=q[1];} const a=(x1-x0)*(y1-y0); if(a>ba){ba=a;best=[sx/r.length,sy/r.length];} }
   return {type:"Feature",properties:{n:(DNAME[o.id]||o.id).toLocaleUpperCase("tr-TR")+(distOpen(o.id)?"\nSEFER BÖLGESİ":"\nKİLİTLİ")},geometry:{type:"Point",coordinates:best}}; })); }
-const distOpen=id=>(S.dep||0)>=1&&DEPO[1].dist.includes(id);
+const distOpen=id=>!!(S.dist&&S.dist[id]);
+/* İstanbul sırayla açılır: rampalı depo Bayrampaşa'yı açar, her yeni ilçe ruhsatı ister. Hepsi açılmadan şehir dışı (bölüm 3) açılmaz. */
+const DISTS=[{id:"bayrampasa",c:0,need:0},{id:"eyupsultan",c:1500,need:2},{id:"zeytinburnu",c:2500,need:4},{id:"beyoglu",c:4000,need:7},{id:"sisli",c:6000,need:10},{id:"besiktas",c:8000,need:14}];
+const distCount=()=>DISTS.filter(x=>distOpen(x.id)).length, allDist=()=>distCount()>=DISTS.length;
+const nextDist=()=>DISTS.find(x=>!distOpen(x.id));
+function openDist(id){ const X=DISTS.find(x=>x.id===id); if(!X||distOpen(id)||(S.dep||0)<1) return; if(nextDist()!==X){ toast("Önce sıradaki ilçeye ruhsat al.","bad"); return; }
+  if(cc("ilce")<X.need){ toast(`Bu ruhsat için ilçe dışına ${X.need} sefer gerekiyor (şu an ${cc("ilce")}).`,"bad"); SFX.bad(); return; }
+  if(S.money<X.c){ toast(`₺${fmt(X.c-S.money)} daha gerekiyor.`,"bad"); SFX.bad(); return; }
+  S.money-=X.c; S.dist[id]=1; SFX.win(); buzz(20); if(map&&map.getSource("oth")){ map.getSource("oth").setData(othFC()); map.getSource("othL").setData(othLFC()); }
+  toast(`<b>${DNAME[id]}</b> ruhsatı alındı · artık oraya sefer var`,"gold"); G.board=G.board.filter(j=>j.k!=="ilce"||j===G.fsel); G.nextJob=0; ui(); save(1); }
 function startDepo(){ const n=(S.dep||0)+1,X=DEPO[n]; if(!X||S.depJob) return;
+  if(n===2&&!allDist()){ toast("Önce İstanbul'daki bütün ilçelere ruhsat al; şehir dışı ondan sonra açılır.","bad"); SFX.bad(); return; }
   if(level().l<X.lvl){ toast(`${X.t} için seviye ${X.lvl} gerekiyor.`,"bad"); SFX.bad(); return; }
   if(S.money<X.c){ toast(`₺${fmt(X.c-S.money)} daha gerekiyor.`,"bad"); SFX.bad(); return; }
   S.money-=X.c; S.depJob={until:Date.now()+X.s*1000,total:X.s}; SFX.accept(); toast(`<b>${X.t}</b> inşaatı başladı · ${clockTx(X.s)} · usta "iki dakikaya biter" dedi`); ui(); save(1); }
-function depoDone(){ const X=DEPO[S.dep]; SFX.chapter(); buzz(30); if(map&&map.getSource("oth")){ map.getSource("oth").setData(othFC()); map.getSource("othL").setData(othLFC()); }
+function depoDone(){ const X=DEPO[S.dep]; if(S.dep===1){ S.dist=S.dist||{}; S.dist.bayrampasa=1; } SFX.chapter(); buzz(30); if(map&&map.getSource("oth")){ map.getSource("oth").setData(othFC()); map.getSource("othL").setData(othLFC()); }
   $("dlg").innerHTML=`<div class="chap"><span class="lbl">${X.b} açıldı</span><h2>${X.t}</h2><p>${X.d}</p><p><small>${X.fun}</small></p></div><button class="btn" data-a="close">Devam et</button>`; $("veil").classList.add("on"); ui(); save(1); }
 function depoHtml(){ const cur=DEPO[S.dep||0],n=DEPO[(S.dep||0)+1];
   let h=`<span class="lbl sect">Depo · ${cur.b}</span><div class="crd dep"><div class="ch"><span class="vic">${ic("home")}</span><span class="n"><b>${cur.t}</b><small>${cur.d}</small></span></div>`;
-  if(n){ const job=S.depJob,okL=level().l>=n.lvl;
+  if((S.dep||0)>=1){ h+=`<div class="nx"><span class="lbl">İstanbul · ${distCount()}/${DISTS.length} ilçe</span>`;
+    for(const X of DISTS){ const op=distOpen(X.id),nx=nextDist()===X,okN=cc("ilce")>=X.need;
+      h+=`<div class="dl${op?" op":""}"><span>${op?ic("check"):ic("lock")}</span><b>${DNAME[X.id]}</b>${op?`<small>Açık</small>`:nx?(okN?`<button class="btn xs ${S.money>=X.c?"gold":"ghost"}" data-dist="${X.id}">Ruhsat ₺${fmt(X.c)}</button>`:`<small>${X.need} ilçe seferi gerekir · ${cc("ilce")}/${X.need}</small>`):`<small>Sırada değil</small>`}</div>`; }
+    h+=`</div>`; }
+  if(n){ const job=S.depJob,okL=level().l>=n.lvl&&(S.dep!==1||allDist());
     h+=`<div class="nx"><span class="lbl">Sıradaki · ${n.b}</span><b>${n.t}</b><p class="hint">${n.d}</p>`
       +(job?`<div class="fl"><span class="lbl">İnşaat</span>${bar(1-(job.until-Date.now())/(job.total*1000),"cy")}<b class="num">${clockTx((job.until-Date.now())/1000)}</b></div>`
-        :`<button class="btn xs ${okL&&S.money>=n.c?"gold":"ghost"} wide" data-a="depo" ${okL?"":"disabled"}>${okL?`İnşaatı başlat · ₺${fmt(n.c)} · ${clockTx(n.s)}`:`${ic("lock")} Seviye ${n.lvl} · ₺${fmt(n.c)}`}</button>`)+`</div>`; }
+        :`<button class="btn xs ${okL&&S.money>=n.c?"gold":"ghost"} wide" data-a="depo" ${okL?"":"disabled"}>${okL?`İnşaatı başlat · ₺${fmt(n.c)} · ${clockTx(n.s)}`:`${ic("lock")} ${level().l<n.lvl?`Seviye ${n.lvl}`:"Önce bütün ilçeler"} · ₺${fmt(n.c)}`}</button>`)+`</div>`; }
   else h+=`<p class="hint">Bütün bölümler açık. Sırada Gebze'de ikinci depo.</p>`;
   return h+`</div>`; }
 
@@ -264,8 +279,11 @@ function unseat(v){ const d=drvOf(v); if(d) d.cut=v.cut; v.dr=-1; v.name=""; }
 const licTx=d=>d.lic.map(l=>`<span class="lc">${l}</span>`).join("")+(d.src?`<span class="lc s">SRC</span>`:"");
 const statTx=d=>`<span class="tr st"><span><span class="lbl">Sürat</span>${pips(d.spd,.9,1.16)}</span><span><span class="lbl">Titizlik</span>${pips(d.care,.85,1.22)}</span><span><span class="lbl">Prim</span><b class="num">%${Math.round(d.cut*100)}</b></span></span>`;
 const avD=(d,sz="")=>`<span class="av ${sz}" style="--ac:${dcol(d)}">${d?d.name.replace("Usta ","")[0]:"?"}</span>`;
+/* aday adı: önce yalın ad, o tükenince soyadı harfiyle (Emre K.). Deneme sayısı sınırlı; liste dolsa da oyun kilitlenmez. */
+const SOY="ABÇDEGHIKLMNOPRSŞTUVYZ";
+function freeName(used){ for(let t=0;t<200;t++){ const n=pick(NAMES),full=t<60?n:n+" "+pick([...SOY])+"."; if(!used.has(full)) return full; } return "Aday "+(S.did+used.size); }
 function genCands(){ const used=new Set(S.staff.map(d=>d.name)),lv=level().l,dp=S.dep||0,out=[];
-  while(out.length<3){ const name=pick(NAMES); if(used.has(name)) continue; used.add(name); const r=Math.random();
+  while(out.length<3){ const name=freeName(used); used.add(name); const r=Math.random();
     let lic=r<.5?["A2","B"]:["B"]; if((lv>=6||dp>=2)&&r>.72) lic=["B","C"]; if((lv>=9||dp>=3)&&r>.9) lic=["B","C","CE"];
     const src=lic.includes("C")&&Math.random()<.65?1:0, spd=+R(.9,1.16).toFixed(2),care=+R(.85,1.22).toFixed(2),cut=+(.1+(spd-.9)*.28+(care-.85)*.14+R(-.02,.02)).toFixed(2);
     const fee=Math.round((180+(spd-.9)*1400+(care-.85)*900+(lic.includes("C")?900:0)+(lic.includes("CE")?1800:0)+(src?600:0))/50)*50; out.push({name,spd,care,cut,lic,src,fee}); }
@@ -333,6 +351,8 @@ const CAREER=[
  {t:"Bölüm 2: Rampalı depoyu kur",go:"co",p:()=>[Math.min(4,level().l),4],ok:()=>(S.dep||0)>=1,r:800},
  {t:"Kamyonet al",go:"gal",ok:()=>cntVt("kamyonet")>=1,r:700},
  {t:"İlçe dışına ilk seferi tamamla",h:"Kamyonet haritadan çıkar, dönünce depoda tahsil et.",ok:()=>cc("ilce")>=1,r:900},
+ {t:"Eyüp ve Zeytinburnu'ya ruhsat al",go:"co",p:()=>[distCount(),3],ok:()=>distCount()>=3,r:1000},
+ {t:"İstanbul'un 6 ilçesine açıl",go:"co",p:()=>[distCount(),6],ok:()=>allDist(),r:2500},
  {t:"Bir şoföre C ehliyeti ve SRC aldır",go:"kd",ok:()=>S.staff.some(d=>hasLic(d,"C")&&d.src),r:1200},
  {t:"Bölüm 3: Aktarma merkezini kur",go:"co",p:()=>[Math.min(7,level().l),7],ok:()=>(S.dep||0)>=2,r:2000},
  {t:"Kamyon al",go:"gal",ok:()=>cntVt("kamyon")>=1,r:1800},

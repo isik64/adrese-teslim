@@ -34,6 +34,12 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 
 **Beşinci tur.** Özel işler süreli: santralde "Rahat süre (+%25)" ya da "Sıkı süre (+%50)" seçilir. Teslim süresi (`j.lim`, `run.dl`) iş gönderilince başlar; gecikirse ücretin üçte biri kesilir. Büyük araçlar için atölye eklendi (`FUP`: motor ayarı, kasa, yakıt; maliyet aracın fiyatına oranla). Kasa ücreti artırır, yakıt paketi gideri düşürür. Şoförün sürat, titizlik ve prim bilgileri araç kartına, kadroya ve adaylara geri döndü. Titizlik büyük araçlarda müşterinin ödemesini ±%10 etkiliyor (`payMul`).
 
+**Altıncı tur.**
+- Donma: aday adları 16 kişilik listeden tekrarsız seçiliyordu. Kadro büyüyünce `genCands` sonsuz döngüye giriyordu. Liste 40 ada çıktı, tükenince soyadı harfi ekleniyor, deneme sayısı sınırlı.
+- Ana döngü (`frame`) artık bir sonraki kareyi önce istiyor ve hatayı yakalıyor. Saniyelik sistemler ayrı ayrı korunuyor; biri hata verirse oyun durmuyor.
+- Haritadaki işarete dokunmak aynı anda harita tıklaması da sayılıyordu; seçip hemen bırakıyordu, iki dokunuş gerekiyordu. Düzeltildi.
+- İstanbul sırayla açılıyor (`DISTS`, `S.dist`): rampalı depo yalnızca Bayrampaşa'yı açar. Diğer 5 ilçe sırayla ruhsatla açılır; her ruhsat belli sayıda ilçe seferi ve para ister. Bütün ilçeler açılmadan Aktarma merkezi (şehir dışı) kurulamaz. Kariyer 20 basamak (`S.cv=3`).
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

@@ -465,3 +465,10 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 .vc .fl .upt{flex:1;min-width:0;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr.st{flex-wrap:nowrap;gap:10px;white-space:nowrap}
 .tr.st .pp i{width:7px;height:7px}
+.dl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.dl:first-of-type{border-top:0}
+.dl>span{width:18px;color:var(--mute)}
+.dl b{flex:1;font-weight:600}
+.dl small{color:var(--mute);font-size:12px}
+.dl.op>span,.dl.op small{color:var(--cini)}
+.dl .btn{height:30px}

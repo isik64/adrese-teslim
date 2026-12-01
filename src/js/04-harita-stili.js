@@ -6,16 +6,13 @@ function makeStyle(){
   const roads=[]; D.ways.forEach((w,i)=>{ roads.push({type:"Feature",properties:{c:w[0],n:shortName(D.names[w[2]]),b:w[3]&1},geometry:{type:"LineString",coordinates:w[4].map(LL)}}); });
   const mah=D.mah.map((m,i)=>({type:"Feature",properties:{t:(i*37%10)/10},geometry:{type:"MultiPolygon",coordinates:m.p}}));
   const mahL=D.mah.map(m=>({type:"Feature",properties:{n:m.nm.toLocaleUpperCase("tr-TR")},geometry:{type:"Point",coordinates:m.c}}));
-  const oth=D.others.map(o=>({type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:o.p}}));
-  const othL=D.others.map(o=>{ let best=null,ba=0; for(const p of o.p){ const r=p[0]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,sx=0,sy=0; for(const q of r){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);sx+=q[0];sy+=q[1];} const a=(x1-x0)*(y1-y0); if(a>ba){ba=a;best=[sx/r.length,sy/r.length];} }
-    return {type:"Feature",properties:{n:(DNAME[o.id]||o.id).toLocaleUpperCase("tr-TR")+"\nKİLİTLİ"},geometry:{type:"Point",coordinates:best}}; });
   const lm=LANDMARKS.map(l=>({type:"Feature",properties:{n:l[0]},geometry:{type:"Point",coordinates:[l[1],l[2]]}}));
   const wt=WATERS.map(l=>({type:"Feature",properties:{n:l[0]},geometry:{type:"Point",coordinates:[l[1],l[2]]}}));
   const poi=D.pois.map((p,i)=>({type:"Feature",properties:{k:p.k,n:p.nm},geometry:{type:"Point",coordinates:LL(p.n)}}));
   const z=(a,b,c,d)=>["interpolate",["exponential",1.6],["zoom"],12,a,14,b,16,c,18,d];
   const F=["Barlow Condensed SemiBold"],cls=n=>["==",["get","c"],n],le=n=>["<=",["get","c"],n];
   return {version:8,
-    sources:{roads:{type:"geojson",data:fc(roads),tolerance:.25,buffer:32},mah:{type:"geojson",data:mahFC()},mahL:{type:"geojson",data:mahLFC()},bld:{type:"geojson",data:G.bld||fc([]),tolerance:.2,buffer:8},lmk:{type:"geojson",data:G.lmk||fc([]),tolerance:.05,buffer:16},oth:{type:"geojson",data:fc(oth)},othL:{type:"geojson",data:fc(othL)},
+    sources:{roads:{type:"geojson",data:fc(roads),tolerance:.25,buffer:32},mah:{type:"geojson",data:mahFC()},mahL:{type:"geojson",data:mahLFC()},bld:{type:"geojson",data:G.bld||fc([]),tolerance:.2,buffer:8},lmk:{type:"geojson",data:G.lmk||fc([]),tolerance:.05,buffer:16},oth:{type:"geojson",data:othFC()},othL:{type:"geojson",data:othLFC()},
       fatih:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:D.fatih}}},
       lm:{type:"geojson",data:fc(lm)},wt:{type:"geojson",data:fc(wt)},poi:{type:"geojson",data:poiFC()},zones:{type:"geojson",data:fc([])},
       traffic:{type:"geojson",data:fc([])},route:{type:"geojson",data:fc([])},route2:{type:"geojson",data:fc([])},preview:{type:"geojson",data:fc([])},
@@ -23,6 +20,8 @@ function makeStyle(){
     layers:[
       {id:"sea",type:"background",paint:{"background-color":"#06131d"}},
       {id:"oth",type:"fill",source:"oth",paint:{"fill-color":"#0b1722"}},
+      {id:"othu",type:"fill",source:"oth",filter:["==",["get","u"],1],paint:{"fill-color":"#2fd6c3","fill-opacity":.08}},
+      {id:"othl",type:"line",source:"oth",filter:["==",["get","u"],1],paint:{"line-color":"#2fd6c3","line-width":1.2,"line-opacity":.45,"line-dasharray":[2,2]}},
       {id:"mah",type:"fill",source:"mah",paint:{"fill-color":["interpolate",["linear"],["get","t"],0,"#0f1c2c",1,"#132438"]}},
       {id:"own",type:"fill",source:"mah",filter:["all",[">=",["get","o"],0],["==",["get","s"],1]],paint:{"fill-color":["match",["get","o"],0,"#2fd6c3",1,RIV[0].col,2,RIV[1].col,"#000000"],"fill-opacity":.18}},
       {id:"ownl",type:"line",source:"mah",filter:["==",["get","o"],0],paint:{"line-color":"#2fd6c3","line-width":1.6,"line-opacity":.75}},

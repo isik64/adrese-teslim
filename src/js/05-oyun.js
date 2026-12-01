@@ -20,7 +20,7 @@ function remaining(p){ if(!p) return 0; let d=-p.off; for(let i=p.i;i<p.seg.leng
 const line=(coords,props)=>({type:"Feature",properties:props||{},geometry:{type:"LineString",coordinates:coords}});
 function setRoutes(all){
   if(!map||!map.getSource("route")) return; const fs=[];
-  G.cs.forEach((c,i)=>{ const p=c.path; if(p&&p.i<p.seg.length) fs.push(line([[c.lon,c.lat]].concat(p.pts.slice(p.i+1)),{sel:i===G.cur,col:COL[i%4]})); });
+  G.cs.forEach((c,i)=>{ const p=c.path; if(p&&p.i<p.seg.length) fs.push(line([[c.lon,c.lat]].concat(p.pts.slice(p.i+1)),{sel:i===G.cur,col:dcol(drvOf(c.s))})); });
   map.getSource("route").setData(fc(fs));
   if(all){ const c=G.cs[G.cur]; map.getSource("route2").setData(fc(c?c.legs.slice(1).map(l=>line(l.pts)):[])); }
 }
@@ -177,14 +177,13 @@ function offerHtml(o){ const q=o.q,ci=q?G.cs.indexOf(q.c):-1;
     <div class="facts"><div class="fact"><span class="lbl">Yol</span><span class="num">${km(o.len)}</span></div><div class="fact"><span class="lbl">Süre sınırı</span><span class="num">${o.est?o.est+" dk":"–"}</span></div><div class="fact"><span class="lbl">Teklif biter</span><span class="num">${Math.max(0,Math.ceil(o.born+o.life-S.t))} sn</span></div></div>
     <button class="btn" data-a="assign" ${q?"":"disabled"}>${q?`${ava(ci,q.c)} ${q.c.s.name}'e ver`:"Uygun kurye yok"}</button></div>`; }
 function renderDock(){
-  const d=$("dock"); if(G.sel){ d.innerHTML=offerHtml(G.sel); return; } if(G.zsel){ d.innerHTML=zoneHtml(G.zsel); return; } if(G.fsel){ d.innerHTML=jobHtml(G.fsel); return; }
+  const d=$("dock"); if(G.sel){ morph(d,offerHtml(G.sel)); return; } if(G.zsel){ morph(d,zoneHtml(G.zsel)); return; } if(G.fsel){ morph(d,jobHtml(G.fsel)); return; }
   const c=G.cs[G.cur],st=c&&c.stops[0]; let h="";
   h+=boardHtml();
   if(c){ const dl=st&&st.o&&st.o.deadline!=null?st.o.deadline-S.t:null;
     h+=`<div class="nowl"><span class="tx"><b>${vName(c)}</b> · ${statusTx(c)}</span>${st&&!c.dwell&&!c.away?`<span class="num">${remaining(c.path)>=1000?km(remaining(c.path)):Math.round(remaining(c.path)/10)*10+" m"}</span>`:""}${dl!=null?`<span class="num ${dl<0?"late":""}">${dl<0?dk(dl)+" gecikti":dk(dl)+" kaldı"}</span>`:""}</div>`; }
   h+=`<div class="chipsr" id="chipsr">`+G.cs.map(vehChip).join("")+`<button class="cc add" data-tab="gal">${ic("plus")}<span class="ct"><b>Araç</b><small>galeri</small></span></button></div>`;
-  const kj=$("jbs")?$("jbs").scrollLeft:0;
-  const keep=$("chipsr")?$("chipsr").scrollLeft:0; d.innerHTML=h; if($("chipsr")) $("chipsr").scrollLeft=keep; if($("jbs")) $("jbs").scrollLeft=kj;
+  morph(d,h);
 }
 function pageOps(){ const r=S.rules,ph=phase(); const open=G.offers.filter(o=>o.state==="offer"),act=G.offers.filter(o=>o.state==="accepted"||o.state==="picked");
   let h=`<h2>Operasyon</h2><p class="sub">Kuralı sen koy, siparişleri kuryeler kendi alsın.</p>
@@ -205,13 +204,23 @@ function upRows(i,c){ let h=`<div class="ups">`; const j=inShop(c)?c.s.job:null;
     h+=`<div class="upr"><span class="d">${ic(u.ic)}</span><span class="n"><b>${u.t}</b><small>${u.lv[l].d}${n?` → ${n.d}`:" · en üst"}</small>${run?bar(1-(j.until-Date.now())/(j.total*1000),"cy"):""}</span>${run?`<span class="num">${clockTx((j.until-Date.now())/1000)}</span>`:n?`<button class="btn xs ${S.money>=n.c&&!j?"gold":"ghost"}" data-up="${i}:${k}" ${j?"disabled":""}>₺${fmt(n.c)} · ${clockTx(n.s)}</button>`:`<span class="lbl">Tamam</span>`}</div>`; }
   return h+`</div>`; }
 const PAGES={gal:pageGal,fleet:pageFleetAll,biz:pageBiz,co:pageCo};
+/* yeniden çizim: sayfa her saniye baştan yazılmaz, yalnızca değişen düğümler güncellenir.
+   Böylece parmağın altındaki düğme yer değiştirmez, kaydırma yeri kaybolmaz. */
+function morph(el,html){ const t=document.createElement("template"); t.innerHTML=html; patchKids(el,t.content); }
+function patchKids(a,b){ const bn=Array.from(b.childNodes); for(let i=0;i<bn.length;i++){ const o=a.childNodes[i]; if(!o) a.appendChild(bn[i]); else patchNode(o,bn[i]); } while(a.childNodes.length>bn.length) a.removeChild(a.lastChild); }
+function patchNode(o,n){ if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName){ o.replaceWith(n); return; }
+  if(o.nodeType===3||o.nodeType===8){ if(o.nodeValue!==n.nodeValue) o.nodeValue=n.nodeValue; return; }
+  for(const at of Array.from(o.attributes)) if(!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+  for(const at of Array.from(n.attributes)) if(o.getAttribute(at.name)!==at.value) o.setAttribute(at.name,at.value);
+  if(o.tagName==="BUTTON"||o.tagName==="INPUT") o.disabled=n.hasAttribute("disabled");
+  patchKids(o,n); }
 function ui(){ if(!map) return; if(G.down){ G.dirty=true; return; } G.dirty=false; renderTop();
-  if(G.tab==="map") renderDock(); else { $("pin").innerHTML=PAGES[G.tab](); if(G.scrollB&&G.tab==="tel"){ G.scrollB=false; const p=$("page"); p.scrollTop=p.scrollHeight; } } layout(); }
+  if(G.tab==="map") renderDock(); else { morph($("pin"),PAGES[G.tab]()); if(G.scrollB&&G.tab==="tel"){ G.scrollB=false; const p=$("page"); p.scrollTop=p.scrollHeight; } } layout(); }
 function setTab(t){ if(G.tab===t&&t!=="map") return; if(t!=="map"&&G.sel) deselect(true); if(t!=="map"&&G.fsel){ G.fsel=null; if(G.jm){ G.jm.forEach(m=>m.remove()); G.jm=null; } map.getSource("preview").setData(fc([])); } G.tab=t; document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
   $("page").hidden=t==="map"; $("dock").hidden=t!=="map"; $("fFollow").hidden=t!=="map"; if(t!=="map"){ $("page").scrollTop=0; const p=$("pin"); p.classList.remove("in"); void p.offsetWidth; p.classList.add("in"); if(t==="tel"&&G.thread){ S.st.un[G.thread]=0; G.scrollB=true; } } G.down=false; ui(); }
 let padH=-1;
 function layout(){ const nav=$("nav").offsetHeight,h=(G.tab==="map"?$("dock").offsetHeight:0)+nav; $("dock").style.bottom=nav+"px"; $("fFollow").style.bottom=(h+12)+"px"; $("toasts").style.bottom=(h+12)+"px";
-  if(map&&G.tab==="map"&&Math.abs(h-padH)>10&&map.loaded()){ padH=h; if(G.follow&&!G.sel){ const c=G.cs[G.cur]; map.easeTo({center:[c.lon,c.lat],padding:{top:92,bottom:h,left:0,right:0},duration:350}); } else map.setPadding({top:92,bottom:h,left:0,right:0}); } }
+  if(map&&G.tab==="map"&&Math.abs(h-padH)>24&&map.loaded()&&!G.touch&&!G.down){ padH=h; map.setPadding({top:92,bottom:h,left:0,right:0}); } }
 function toast(html,cls=""){ const t=document.createElement("div"); t.className="toast "+cls; t.innerHTML=html; const box=$("toasts"); box.appendChild(t); while(box.children.length>3) box.firstChild.remove(); setTimeout(()=>t.remove(),3100); }
 function floater(ll,txt,sub,col){ if(!map||G.tab!=="map") return; const el=document.createElement("div"); el.className="flt"; if(col) el.style.color=col; el.innerHTML=txt+(sub?`<small>${sub}</small>`:""); const m=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(ll).addTo(map); setTimeout(()=>m.remove(),1700); }
 function setFollow(v){ G.follow=v; $("fFollow").classList.toggle("on",v); const c=G.cs[G.cur]; if(v&&map&&c) map.easeTo({center:[c.lon,c.lat],zoom:Math.max(map.getZoom(),15),zoom:Math.max(map.getZoom(),15.6),pitch:56,padding:{top:92,bottom:Math.max(padH,0),left:0,right:0},duration:650}); }
@@ -289,7 +298,8 @@ function start(hot){
     if(cs&&(cs.v===2||cs.v===3)&&((S.delivered===0&&S.couriers.length===1&&S.t<5)||(cs.last||0)>(S.last||0))) loadState(cs);
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
     G.depot=nearestNode(DEPOT[0],DEPOT[1]); for(const k of Object.keys(S.contracts)) if(!D.pois[k]) delete S.contracts[k];
-    buildBiz(); initStory(); initFreight(); if(S.car<0){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
+    buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
+    if(S.car<0||S.cv!==2){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=2; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
     initZones(); rollDay(); G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
     $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); { const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; } G.bld=genBuildings();
     G.cs=S.couriers.map(mkRun); G.cur=0; G.follow=true; const c0=G.cs[0], b=D.bbox;
@@ -316,6 +326,7 @@ function start(hot){
   }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
 }
 function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; const d=b.dataset;
+  const now=performance.now(); if(now-(G.lastT||0)<320) return; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
   if(d.tab) { if(d.tab==="tel") G.thread=G.thread&&G.tab==="tel"?null:G.thread; setTab(d.tab); }
   else if(d.th) openThread(d.th);
   else if(d.rep!=null) reply(+d.rep);
@@ -338,7 +349,9 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.send!=null&&G.fsel){ sendJob(G.fsel,G.cs[+d.send]); }
   else if(d.buy) buyVehicle(d.buy);
   else if(d.seat!=null) seatDlg(+d.seat);
-  else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seat(G.cs[vi].s,S.staff.find(x=>x.id===di)); closeDlg(); SFX.accept(); ui(); save(1); }
+  else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
+  else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
+  else if(d.a==="depo") startDepo();
   else if(d.unseat!=null){ unseat(G.cs[+d.unseat].s); closeDlg(); ui(); save(1); }
   else if(d.kurs){ const [di,k]=d.kurs.split(":"); startKurs(+di,k); }
   else if(d.a==="jback") deselectJob();

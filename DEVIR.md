@@ -23,6 +23,13 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 
 **Kayıt v3.** `S.couriers` artık araç listesi (`vt`, `dr` şoför kimliği, `run` süren iş). Şoförler `S.staff` içinde. Ayrıca `till` (depodaki tahsilat), `car` (kariyer basamağı), `cc` (iş türü sayaçları), `disp` (sevk memuru) alanları var. v2 kayıtlar `migrate3()` ile çevrilir: her kurye bir motor ve bir şoför olur, sevk memuru hazır gelir, geçilmiş basamaklar atlanır. Başsız tarayıcıda denendi.
 
+**Üçüncü tur (1 Aralık).** Kullanıcı geri bildirimiyle:
+- Dokunma hataları: alt panel ve sayfalar her saniye `innerHTML` ile baştan yazılıyordu. Parmağın altındaki düğme değişiyor, kaydırma kayıyordu. Artık `morph()` yalnızca değişen düğümleri güncelliyor. Panel yüksekliği değişince kamera zıplamıyor. 320 ms içindeki ikinci dokunuş yok sayılıyor.
+- Şoför renkleri (`DRVCOL`): araç kartının kasası, çip kenarı ve haritadaki rota şoförün renginde. Filo sekmesi araç sınıfına göre gruplu. Motor bakım düğmeleri "Bakım" altında toplandı.
+- Fazla kalifiye uyarısı: tır şoförünü panelvana oturtmak istersen esprili bir onay sorusu çıkıyor. Şoför seçme listesi uygunluğa göre sıralı.
+- Depo kademeleri = bölümler (`DEPO`, `S.dep`, `S.depJob`): Dükkân, Rampalı depo (kamyonet ve komşu ilçeler; haritada "SEFER BÖLGESİ" olur), Aktarma merkezi (kamyon), Lojistik üssü (tır). İnşaat gerçek süreyle yapılıyor, Şirket sekmesinden başlatılıyor. Araç ve iş kilitleri seviye ile depoya bağlı. Kariyer 18 basamak oldu (`S.cv=2`); eski kayıtlarda geçilmiş basamaklar atlanır, depo da sahip olunan araçlara göre kurulmuş sayılır.
+- Büyük araçla küçük iş: istenen sınıftan büyük her araç gönderilebilir. Ama gider artıyor (`costFor`: her büyük kademe için ücretin %14'ü), şehir içinde yavaşlıyor ve kapıda daha uzun bekliyor. İş ekranında "Uygun" ve "Daha büyük araçlar" ayrı listelerde; net kazanç ve gider farkı yazıyor.
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

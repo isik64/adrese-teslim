@@ -135,7 +135,7 @@ function deliver(c,o){
   S.money+=net; S.earned+=net; S.paidCut+=cut; G.rateAcc+=net; S.delivered++; c.s.del++; if(on) S.ontime++; S.scores.push(stars); if(S.scores.length>30) S.scores.shift();
   const before=level().l; S.xp+=Math.round(12+o.len/1000*6+(on?4:0)+(o.firsat?15:0));
   o.state="done"; removeMarker(o,"dm"); removeMarker(o,"pm"); G.offers=G.offers.filter(x=>x!==o);
-  floater(LL(o.dn),`+₺${net}`,on?(tip?`₺${tip} bahşiş`:""):"geç teslim",on?null:"#ff9f8f"); SFX.cash(); bump();
+  floater(LL(o.dn),`+₺${net}`,on?(tip?`₺${tip} bahşiş`:""):"geç teslim",on?null:"#ff9f8f"); payday(net); bump();
   if(!on) toast(`<b>${c.s.name}</b> geç kaldı · ${o.nm} · ${"★".repeat(stars)}${"☆".repeat(5-stars)}`,"bad");
   addShare(o.mh,0,on?1:.3); afterDeliver(c,o); dEmit("deliver"); dEmit("earn",net); if(on) dEmit("ontime"); if(o.hot) dEmit("hot");
   if(ct){ ct.n++; if(ct.nob>0) ct.nob--;
@@ -269,6 +269,7 @@ function frameBody(ts){
     drawRain(dt);
   }
   tickMoney(dt);
+  try{ vehSound(dt); }catch(e){}
   acc1+=dt; if(acc1>.33){ acc1=0; second(); }
   accU+=dt; if(accU>1){ accU=0; ui(); }
   accS+=dt; if(accS>6){ accS=0; save(); }
@@ -391,6 +392,7 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="tofleet") setTab("fleet");
   else if(d.a==="autofuel"){ S.rules.autoFuel=S.rules.autoFuel?0:1; ui(); }
   else if(d.a==="recand"){ if(S.money<150){ toast("₺150 gerekiyor.","bad"); return; } S.money-=150; genCands(); ui(); }
+  else if(d.a==="vsnd"){ S.vsnd=S.vsnd===0?1:0; ui(); save(1); }
   else if(d.a==="sound"){ S.sound=!S.sound; if(S.sound) ui(); save(1); }
   else if(d.a==="reset") openDlg("reset");
   else if(d.a==="close") closeDlg();

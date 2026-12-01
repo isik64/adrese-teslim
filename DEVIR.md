@@ -55,6 +55,11 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - `src/js/11-anayol.js`: ayrı bir rota ağı (A*). Fatih'ten çıkan araç kapıdan sonra bu ağda gerçek rotayla hedefe gider, aynı yoldan döner. Konum sefer saatinden hesaplandığı için sayfa kapalıyken de doğru. Haritada rotası şoför renginde kesik çizgi; çipe dokununca araç takip edilir. Dış hedefler (Ankara gibi) ağın ucunda biter.
 - Sıradaki adımlar (onaylı): 2) şube kurulan ilçenin sokak dosyası ve üretilmiş binalar, o ilçede panelvan ve motor işi; 3) İBB trafik ve istasyon verisi (lisans teyidiyle); 4) ilçe simge yapıları.
 
+**Dokuzuncu tur: sesler.**
+- `kasa.mp3`: kullanıcının gönderdiği kasa sesi. Başındaki 0,42 sn sessizlik kırpıldı, ses yükseltildi; 1,25 sn, 20 KB. `payday(n)`: ₺1.000 ve üstü kazançta (teslimat, sefer, tahsilat, günlük hedef, kariyer ödülü) bu çalar, altında hafif bozuk para sesi. Kullanıcı bunu istediği ses olarak verdi; önceki üretilmiş kasa sesini beğenmemişti.
+- `src/js/12-arac-sesleri.js`: ekran ortasına yakın en fazla 3 araç; yaklaşırken yükselip incelen, uzaklaşırken kalınlaşıp sönen motor sesi (Doppler). Motor, araba (panelvan, kamyonet) ve dizel (kamyon, tır, takırtı modülasyonuyla) ayrı tını. Depoda yükleme yapan büyük araçta geri vites bipi. Takip edilen araç kısık. Şirket sekmesinde "Araç sesleri" anahtarı (`S.vsnd`). Sesler kodla üretiliyor; geliştiren taraf duyamıyor, yalnızca ölçebiliyor.
+- Ayrıca açılış hatası: 6 ilçelik eski sistemden kalan `DISTS` adı, ilerlemiş eski kayıtların çevirisinde duruyordu; ana ekrandaki oyun açılmıyordu. Düzeltildi.
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

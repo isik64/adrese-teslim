@@ -227,12 +227,12 @@ function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const lat
   S.earned+=net; S.paidCut+=cut; S.xp+=r.xp; S.cc[r.k]=(S.cc[r.k]||0)+1; c.s.del++; c.s.run=null; c.away=false;
   dEmit(r.k==="dag"||r.k==="top"?"dag":"sefer"); dEmit("earn",net);
   if(!silent){ if(toTill){ toast(`<b>${r.dest}</b> seferi döndü · <b>₺${fmt(net)}</b> depoda tahsilat bekliyor`,"gold"); SFX.alert(); }
-    else { floater([c.lon,c.lat],`+₺${fmt(net)}`,cut?`prim ₺${cut}`:"",null); SFX.cash(); bump(); }
+    else { floater([c.lon,c.lat],`+₺${fmt(net)}`,cut?`prim ₺${cut}`:"",null); payday(net); bump(); }
     const after=level().l; if(after>before) setTimeout(()=>levelUp(after),700); }
   return net; }
 function levelUp(l){ const un=VORD.filter(v=>VT[v].lvl===l&&tierOk(v)),dp=DEPO.findIndex(x=>x.lvl===l);
   toast(`<b>Seviye ${l}</b>${un.length?` · galeride ${VT[un[0]].t.toLocaleLowerCase("tr-TR")} açıldı`:dp>0&&S.dep<dp?` · ${DEPO[dp].t} inşaatı açıldı`:""}`,"gold"); SFX.win(); }
-function collect(){ const v=S.till||0; if(v<=0) return; S.money+=v; S.till=0; G.rateAcc+=v; bump(); SFX.cash(); buzz(20); floater(LL(G.depot),`+₺${fmt(v)}`,"tahsil edildi",null); toast(`Kasaya <b>₺${fmt(v)}</b> girdi.`,"gold"); ui(); save(1); }
+function collect(){ const v=S.till||0; if(v<=0) return; S.money+=v; S.till=0; G.rateAcc+=v; bump(); payday(v); buzz(20); floater(LL(G.depot),`+₺${fmt(v)}`,"tahsil edildi",null); toast(`Kasaya <b>₺${fmt(v)}</b> girdi.`,"gold"); ui(); save(1); }
 function freightStatus(c){ const t=freightStatus0(c),r=c.s.run; return r&&r.ozel&&r.dl?t+` · teslim ${Date.now()>r.dl?"gecikti":clockTx((r.dl-Date.now())/1000)}`:t; }
 function freightStatus0(c){ const r=c.s.run,st=c.stops[0];
   if(r.ph==="away"){ return `${r.dest} · dönüşe ${clockTx((r.until-Date.now())/1000)}`; }
@@ -378,7 +378,7 @@ const CAREER=[
  {t:"İstanbul'un 39 ilçesi",p:()=>[ownCount()+1,39],ok:()=>ownCount()>=38,r:50000}];
 const careerReady=()=>{ const c=CAREER[S.car]; return !!c&&c.ok(); };
 function careerCheck(){ if(careerReady()&&!G.carT){ G.carT=1; SFX.alert(); buzz(15); ui(); } }
-function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); save(1);
+function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); if(c.r>=1000) setTimeout(()=>payday(c.r),450); save(1);
   const n=CAREER[S.car]; $("dlg").innerHTML=`<div class="chap"><span class="lbl">Basamak ${S.car}/${CAREER.length} tamam · +₺${fmt(c.r)} · +${Math.round(c.r*.4)} puan</span><h2>${c.t}</h2>${n?`<p>Sıradaki: <b>${n.t}</b>${n.h?`<br><small>${n.h}</small>`:""}</p>`:`<p>Tır filon yolda. Sırada Gebze aktarma deposu ve İstanbul'un öbür ilçeleri var.</p>`}</div>${careerLadder()}<button class="btn" data-a="close">Devam et</button>`; $("veil").classList.add("on"); ui(); }
 function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++){ const rd=i===S.car&&CAREER[i].ok(); h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}${rd?" rd":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}${rd&&!$("veil").classList.contains("on")?`<button class="btn xs gold" data-a="careerclaim">Al ₺${fmt(CAREER[i].r)}</button>`:`<span class="num">₺${fmt(CAREER[i].r)}</span>`}</div>`; } return h+`</div>`; }
 function careerHtml(){ return depoHtml()+`<span class="lbl sect">Kariyer · basamak ${Math.min(S.car+1,CAREER.length)}/${CAREER.length}</span>${careerLadder()}`; }

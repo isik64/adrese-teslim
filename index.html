@@ -631,7 +631,13 @@ const inShop=c=>!!(c.s.job&&Date.now()<c.s.job.until);
 /* ================= ses ================= */
 let AC=null,MG=null;
 function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
-  if(AC.state==="suspended") AC.resume(); return AC; }catch(e){ return null; } }
+  if(AC.state==="suspended") AC.resume(); loadKasa(); return AC; }catch(e){ return null; } }
+/* gerçek kasa sesi (kasa.mp3, oyuncunun gönderdiği kayıt, başındaki sessizlik kırpıldı): ₺1.000 ve üstü kazançta çalar */
+let KASA=null,kasaLoading=false;
+function loadKasa(){ if(KASA||kasaLoading||!AC) return; kasaLoading=true;
+  fetch("kasa.mp3").then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b,buf=>{ KASA=buf; },()=>{ kasaLoading=false; })).catch(()=>{ kasaLoading=false; }); }
+function playKasa(){ const A=ac(); if(!A||!KASA) return false; try{ const s=A.createBufferSource(),g=A.createGain(); g.gain.value=.95; s.buffer=KASA; s.connect(g); g.connect(MG); s.start(); return true; }catch(e){ return false; } }
+function payday(n){ if(n>=1000){ if(!playKasa()) SFX.cash(); buzz(25); } else SFX.coin(); }
 function tone(f,t,d,o={}){ const os=AC.createOscillator(),g=AC.createGain(); os.type=o.type||"sine"; os.frequency.setValueAtTime(f,t); if(o.to) os.frequency.exponentialRampToValueAtTime(o.to,t+d);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(o.vol||.1,t+(o.a||.006)); g.gain.exponentialRampToValueAtTime(.0005,t+d); os.connect(g); g.connect(MG); os.start(t); os.stop(t+d+.03); }
 let NB=null;
@@ -922,7 +928,7 @@ function deliver(c,o){
   S.money+=net; S.earned+=net; S.paidCut+=cut; G.rateAcc+=net; S.delivered++; c.s.del++; if(on) S.ontime++; S.scores.push(stars); if(S.scores.length>30) S.scores.shift();
   const before=level().l; S.xp+=Math.round(12+o.len/1000*6+(on?4:0)+(o.firsat?15:0));
   o.state="done"; removeMarker(o,"dm"); removeMarker(o,"pm"); G.offers=G.offers.filter(x=>x!==o);
-  floater(LL(o.dn),`+₺${net}`,on?(tip?`₺${tip} bahşiş`:""):"geç teslim",on?null:"#ff9f8f"); SFX.cash(); bump();
+  floater(LL(o.dn),`+₺${net}`,on?(tip?`₺${tip} bahşiş`:""):"geç teslim",on?null:"#ff9f8f"); payday(net); bump();
   if(!on) toast(`<b>${c.s.name}</b> geç kaldı · ${o.nm} · ${"★".repeat(stars)}${"☆".repeat(5-stars)}`,"bad");
   addShare(o.mh,0,on?1:.3); afterDeliver(c,o); dEmit("deliver"); dEmit("earn",net); if(on) dEmit("ontime"); if(o.hot) dEmit("hot");
   if(ct){ ct.n++; if(ct.nob>0) ct.nob--;
@@ -1056,6 +1062,7 @@ function frameBody(ts){
     drawRain(dt);
   }
   tickMoney(dt);
+  try{ vehSound(dt); }catch(e){}
   acc1+=dt; if(acc1>.33){ acc1=0; second(); }
   accU+=dt; if(accU>1){ accU=0; ui(); }
   accS+=dt; if(accS>6){ accS=0; save(); }
@@ -1178,6 +1185,7 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="tofleet") setTab("fleet");
   else if(d.a==="autofuel"){ S.rules.autoFuel=S.rules.autoFuel?0:1; ui(); }
   else if(d.a==="recand"){ if(S.money<150){ toast("₺150 gerekiyor.","bad"); return; } S.money-=150; genCands(); ui(); }
+  else if(d.a==="vsnd"){ S.vsnd=S.vsnd===0?1:0; ui(); save(1); }
   else if(d.a==="sound"){ S.sound=!S.sound; if(S.sound) ui(); save(1); }
   else if(d.a==="reset") openDlg("reset");
   else if(d.a==="close") closeDlg();
@@ -1362,7 +1370,7 @@ function rollDay(){ const t=today(); if(S.day&&S.day.d===t&&S.day.g.every(g=>DAI
 function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&DAILY[k]&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
 const dayReady=()=>S.day&&(S.day.g.some(g=>DAILY[g.k]&&!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
 function claimDay(i){ const d=S.day; if(i==="b"){ if(d.b||!d.g.every(g=>g.c)) return; d.b=1; const r=250*Math.min(7,S.streak||1); S.money+=r; toast(`Günlük hedefler tamam · seri ${S.streak} gün · <b>+₺${fmt(r)}</b>`,"gold"); }
-  else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); SFX.cash(); ui(); save(1); }
+  else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); payday(i==="b"?250*Math.min(7,S.streak||1):DAILY[d.g[i].k].r); ui(); save(1); }
 
 /* ================= sayfalar: işletmeler, şirket ================= */
 const tierB=t=>`<span class="tb t${t}">${TIER[t].t}</span>`;
@@ -1389,6 +1397,7 @@ function pageCo(){ const lv=level(),ts=totalShare(),d=S.day;
   <div class="blk rowb"><div><span class="lbl">Kayıt</span><p class="hint">${CLOUD?(cloudOk?"Hesabına kaydediliyor · son kayıt "+new Date(cloudOk).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Hesabına bağlandı, ilk kayıt birazdan"):"Yalnızca bu cihazda saklanıyor"}</p></div></div>
   <div class="blk rowb"><div><span class="lbl">3B binalar</span><p class="hint">Telefon ısınır ya da takılırsa kapat.</p></div><button class="sw${S.gfx===0?"":" on"}" data-a="gfx" aria-label="3B binalar"><i></i></button></div>
   <div class="blk rowb"><div><span class="lbl">Ses</span></div><button class="sw${S.sound?" on":""}" data-a="sound" aria-label="Ses"><i></i></button></div>
+  <div class="blk rowb"><div><span class="lbl">Araç sesleri</span><p class="hint">Ekranın ortasındaki araçlar duyulur: yaklaşan, geçen, uzaklaşan. Para ₺1.000'i geçince kasa çalar.</p></div><button class="sw${S.vsnd===0?"":" on"}" data-a="vsnd" aria-label="Araç sesleri"><i></i></button></div>
   <div class="road"><b>Yol haritası.</b> Sırada: Gebze aktarma deposu · şube ve müdür · İstanbul'un öbür ilçeleri · 3B garaj. İşletme ve rakip adları örnektir; sokaklar ve mahalleler gerçektir. © OpenStreetMap katkıda bulunanlar.</div>
   <button class="btn xs ghost wide" data-a="reset">Baştan başla</button>`; return h; }
 /* ================= hikâye: kişiler ================= */
@@ -1787,12 +1796,12 @@ function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const lat
   S.earned+=net; S.paidCut+=cut; S.xp+=r.xp; S.cc[r.k]=(S.cc[r.k]||0)+1; c.s.del++; c.s.run=null; c.away=false;
   dEmit(r.k==="dag"||r.k==="top"?"dag":"sefer"); dEmit("earn",net);
   if(!silent){ if(toTill){ toast(`<b>${r.dest}</b> seferi döndü · <b>₺${fmt(net)}</b> depoda tahsilat bekliyor`,"gold"); SFX.alert(); }
-    else { floater([c.lon,c.lat],`+₺${fmt(net)}`,cut?`prim ₺${cut}`:"",null); SFX.cash(); bump(); }
+    else { floater([c.lon,c.lat],`+₺${fmt(net)}`,cut?`prim ₺${cut}`:"",null); payday(net); bump(); }
     const after=level().l; if(after>before) setTimeout(()=>levelUp(after),700); }
   return net; }
 function levelUp(l){ const un=VORD.filter(v=>VT[v].lvl===l&&tierOk(v)),dp=DEPO.findIndex(x=>x.lvl===l);
   toast(`<b>Seviye ${l}</b>${un.length?` · galeride ${VT[un[0]].t.toLocaleLowerCase("tr-TR")} açıldı`:dp>0&&S.dep<dp?` · ${DEPO[dp].t} inşaatı açıldı`:""}`,"gold"); SFX.win(); }
-function collect(){ const v=S.till||0; if(v<=0) return; S.money+=v; S.till=0; G.rateAcc+=v; bump(); SFX.cash(); buzz(20); floater(LL(G.depot),`+₺${fmt(v)}`,"tahsil edildi",null); toast(`Kasaya <b>₺${fmt(v)}</b> girdi.`,"gold"); ui(); save(1); }
+function collect(){ const v=S.till||0; if(v<=0) return; S.money+=v; S.till=0; G.rateAcc+=v; bump(); payday(v); buzz(20); floater(LL(G.depot),`+₺${fmt(v)}`,"tahsil edildi",null); toast(`Kasaya <b>₺${fmt(v)}</b> girdi.`,"gold"); ui(); save(1); }
 function freightStatus(c){ const t=freightStatus0(c),r=c.s.run; return r&&r.ozel&&r.dl?t+` · teslim ${Date.now()>r.dl?"gecikti":clockTx((r.dl-Date.now())/1000)}`:t; }
 function freightStatus0(c){ const r=c.s.run,st=c.stops[0];
   if(r.ph==="away"){ return `${r.dest} · dönüşe ${clockTx((r.until-Date.now())/1000)}`; }
@@ -1938,7 +1947,7 @@ const CAREER=[
  {t:"İstanbul'un 39 ilçesi",p:()=>[ownCount()+1,39],ok:()=>ownCount()>=38,r:50000}];
 const careerReady=()=>{ const c=CAREER[S.car]; return !!c&&c.ok(); };
 function careerCheck(){ if(careerReady()&&!G.carT){ G.carT=1; SFX.alert(); buzz(15); ui(); } }
-function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); save(1);
+function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); if(c.r>=1000) setTimeout(()=>payday(c.r),450); save(1);
   const n=CAREER[S.car]; $("dlg").innerHTML=`<div class="chap"><span class="lbl">Basamak ${S.car}/${CAREER.length} tamam · +₺${fmt(c.r)} · +${Math.round(c.r*.4)} puan</span><h2>${c.t}</h2>${n?`<p>Sıradaki: <b>${n.t}</b>${n.h?`<br><small>${n.h}</small>`:""}</p>`:`<p>Tır filon yolda. Sırada Gebze aktarma deposu ve İstanbul'un öbür ilçeleri var.</p>`}</div>${careerLadder()}<button class="btn" data-a="close">Devam et</button>`; $("veil").classList.add("on"); ui(); }
 function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++){ const rd=i===S.car&&CAREER[i].ok(); h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}${rd?" rd":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}${rd&&!$("veil").classList.contains("on")?`<button class="btn xs gold" data-a="careerclaim">Al ₺${fmt(CAREER[i].r)}</button>`:`<span class="num">₺${fmt(CAREER[i].r)}</span>`}</div>`; } return h+`</div>`; }
 function careerHtml(){ return depoHtml()+`<span class="lbl sect">Kariyer · basamak ${Math.min(S.car+1,CAREER.length)}/${CAREER.length}</span>${careerLadder()}`; }
@@ -2156,6 +2165,41 @@ function placeAway(c){ const r=c.s.run; if(!r||r.ph!=="away") return; if(c.hp===
   const f=Math.max(0,Math.min(1,1-(r.until-Date.now())/(r.dur*60000))),back=f>.5,t=back?(1-f)*2:f*2,d=t*hp.tot;
   let i=1; while(i<hp.cum.length-1&&hp.cum[i]<d) i++; const a=hp.pts[i-1],b=hp.pts[i],s=hp.cum[i]-hp.cum[i-1]||1,k=Math.max(0,Math.min(1,(d-hp.cum[i-1])/s));
   c.lon=a[0]+(b[0]-a[0])*k; c.lat=a[1]+(b[1]-a[1])*k; let br=Math.atan2((b[0]-a[0])*MPERLON,(b[1]-a[1])*MPERLAT)*180/Math.PI; if(back) br+=180; c.b=br; }
+/* ================= araç sesleri =================
+   Ekranın ortasına yakın en fazla 3 araç duyulur. Yaklaşırken ses yükselir ve incelir, yanından geçip
+   uzaklaşırken kalınlaşıp söner (Doppler). Motor vızıltılı, panelvan ve kamyonet benzinli araba,
+   kamyon ve tır dizel takırtılı. Depoda yükleme yapan büyük araç geri vites uyarısı öter.
+   Yalnızca filoda olan araç sınıfları duyulur; rakip kuryeler motor sesiyle geçer. */
+const VPROF={motor:{f:[82,128],lp:1500,vol:.05,am:0,o2:.35},panelvan:{f:[50,74],lp:760,vol:.06,am:0,o2:.2},kamyonet:{f:[45,66],lp:660,vol:.065,am:.1,o2:.2},
+  kamyon:{f:[31,45],lp:430,vol:.085,am:.35,o2:.15},tir:{f:[26,39],lp:380,vol:.095,am:.4,o2:.15}};
+const VS={voices:[],acc:0,beep:0,on:false};
+function mkVoice(A){ const o1=A.createOscillator(),o2=A.createOscillator(),o2g=A.createGain(),lp=A.createBiquadFilter(),am=A.createGain(),g=A.createGain(),lfo=A.createOscillator(),lfoG=A.createGain();
+  o1.type="sawtooth"; o2.type="square"; lp.type="lowpass"; lp.Q.value=2; g.gain.value=0; am.gain.value=1; lfo.frequency.value=13; lfoG.gain.value=0; o2g.gain.value=.25;
+  o1.connect(lp); o2.connect(o2g); o2g.connect(lp); lp.connect(am); am.connect(g); g.connect(MG); lfo.connect(lfoG); lfoG.connect(am.gain);
+  o1.start(); o2.start(); lfo.start(); return {o1,o2,o2g,lp,g,lfo,lfoG,id:null,pd:null}; }
+function vsQuiet(){ if(!VS.on||!AC) return; const t=AC.currentTime; for(const v of VS.voices){ v.g.gain.setTargetAtTime(0,t,.12); v.id=null; } VS.on=false; }
+function vehSound(dt){
+  if(!S.sound||S.vsnd===0||G.tab!=="map"||document.hidden||!map||!G.gest){ vsQuiet(); return; }
+  VS.acc+=dt; if(VS.acc<.08) return; const step=VS.acc; VS.acc=0;
+  const A=ac(); if(!A) return; if(!VS.voices.length) for(let i=0;i<3;i++) VS.voices.push(mkVoice(A));
+  VS.on=true; const t=A.currentTime,ce=map.getCenter(),z=map.getZoom(),R=Math.max(60,Math.min(3000,260*Math.pow(2,16-z)));
+  const near=[];
+  for(const c of G.cs){ if(c.away&&!c.hp) continue; const d=Math.hypot((c.lon-ce.lng)*MPERLON,(c.lat-ce.lat)*MPERLAT); if(d>R) continue;
+    const mov=!c.away?!!(c.path&&!c.dwell&&!inShop(c)&&!(c.hold&&S.t<c.hold)):true; const idle=!mov&&c.s.vt!=="motor"&&c.dwell&&/load|unload/.test(c.dwell.stop.type);
+    if(!mov&&!idle) continue; near.push({id:"c"+c.s.id,vt:c.s.vt,d,mov,idle,fol:G.follow&&c===G.cs[G.cur]}); }
+  for(let i=0;i<G.rv.length;i++){ const v=G.rv[i]; if(!v.path) continue; const d=Math.hypot((v.lon-ce.lng)*MPERLON,(v.lat-ce.lat)*MPERLAT); if(d<R) near.push({id:"r"+i,vt:"motor",d,mov:true,riv:1}); }
+  near.sort((a,b)=>a.d-b.d); const pick3=near.slice(0,3);
+  for(const v of VS.voices) if(!pick3.some(p=>p.id===v.id)){ if(v.id) v.g.gain.setTargetAtTime(0,t,.15); v.id=null; v.pd=null; }
+  let beepG=0;
+  for(const p of pick3){ let v=VS.voices.find(x=>x.id===p.id)||VS.voices.find(x=>!x.id); if(!v) continue; if(v.id!==p.id){ v.id=p.id; v.pd=null; }
+    const P=VPROF[p.vt]||VPROF.motor,vr=v.pd==null?0:(p.d-v.pd)/step; v.pd=p.d;
+    const dop=Math.max(.72,Math.min(1.35,1-vr/(R*1.1))),base=p.mov?P.f[1]:P.f[0]*.9,f=base*dop,near1=1-p.d/R,gain=P.vol*near1*near1*(p.mov?1:.5)*(p.riv?.6:1)*(p.fol?.3:1);   // takip edilen araç hep ortada; kısık kalsın, geçenler duyulsun
+    v.o1.frequency.setTargetAtTime(f,t,.06); v.o2.frequency.setTargetAtTime(f*2.01,t,.06); v.o2g.gain.setTargetAtTime(P.o2,t,.1);
+    v.lp.frequency.setTargetAtTime(P.lp*(.7+.6*near1)*dop,t,.08); v.lfoG.gain.setTargetAtTime(P.am,t,.1); v.lfo.frequency.setTargetAtTime(p.mov?14:9,t,.1);
+    v.g.gain.setTargetAtTime(gain,t,.09);
+    if(p.idle) beepG=Math.max(beepG,near1); }
+  // geri vites uyarısı: bip... bip... (depoda yanaşan büyük araç)
+  if(beepG>0){ VS.beep+=step; if(VS.beep>=.9){ VS.beep=0; tone(1040,t,.24,{type:"square",vol:.022*beepG}); tone(2080,t,.2,{vol:.006*beepG}); } } else VS.beep=.8; }
 </script>
 </body>
 </html>

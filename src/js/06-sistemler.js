@@ -165,7 +165,7 @@ function rollDay(){ const t=today(); if(S.day&&S.day.d===t&&S.day.g.every(g=>DAI
 function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&DAILY[k]&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
 const dayReady=()=>S.day&&(S.day.g.some(g=>DAILY[g.k]&&!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
 function claimDay(i){ const d=S.day; if(i==="b"){ if(d.b||!d.g.every(g=>g.c)) return; d.b=1; const r=250*Math.min(7,S.streak||1); S.money+=r; toast(`Günlük hedefler tamam · seri ${S.streak} gün · <b>+₺${fmt(r)}</b>`,"gold"); }
-  else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); SFX.cash(); ui(); save(1); }
+  else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); payday(i==="b"?250*Math.min(7,S.streak||1):DAILY[d.g[i].k].r); ui(); save(1); }
 
 /* ================= sayfalar: işletmeler, şirket ================= */
 const tierB=t=>`<span class="tb t${t}">${TIER[t].t}</span>`;
@@ -192,5 +192,6 @@ function pageCo(){ const lv=level(),ts=totalShare(),d=S.day;
   <div class="blk rowb"><div><span class="lbl">Kayıt</span><p class="hint">${CLOUD?(cloudOk?"Hesabına kaydediliyor · son kayıt "+new Date(cloudOk).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):"Hesabına bağlandı, ilk kayıt birazdan"):"Yalnızca bu cihazda saklanıyor"}</p></div></div>
   <div class="blk rowb"><div><span class="lbl">3B binalar</span><p class="hint">Telefon ısınır ya da takılırsa kapat.</p></div><button class="sw${S.gfx===0?"":" on"}" data-a="gfx" aria-label="3B binalar"><i></i></button></div>
   <div class="blk rowb"><div><span class="lbl">Ses</span></div><button class="sw${S.sound?" on":""}" data-a="sound" aria-label="Ses"><i></i></button></div>
+  <div class="blk rowb"><div><span class="lbl">Araç sesleri</span><p class="hint">Ekranın ortasındaki araçlar duyulur: yaklaşan, geçen, uzaklaşan. Para ₺1.000'i geçince kasa çalar.</p></div><button class="sw${S.vsnd===0?"":" on"}" data-a="vsnd" aria-label="Araç sesleri"><i></i></button></div>
   <div class="road"><b>Yol haritası.</b> Sırada: Gebze aktarma deposu · şube ve müdür · İstanbul'un öbür ilçeleri · 3B garaj. İşletme ve rakip adları örnektir; sokaklar ve mahalleler gerçektir. © OpenStreetMap katkıda bulunanlar.</div>
   <button class="btn xs ghost wide" data-a="reset">Baştan başla</button>`; return h; }

@@ -1,7 +1,13 @@
 /* ================= ses ================= */
 let AC=null,MG=null;
 function ac(){ if(!S.sound||!G.gest) return null; try{ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); MG=AC.createGain(); MG.gain.value=.85; const cp=AC.createDynamicsCompressor(); MG.connect(cp); cp.connect(AC.destination); }
-  if(AC.state==="suspended") AC.resume(); return AC; }catch(e){ return null; } }
+  if(AC.state==="suspended") AC.resume(); loadKasa(); return AC; }catch(e){ return null; } }
+/* gerçek kasa sesi (kasa.mp3, oyuncunun gönderdiği kayıt, başındaki sessizlik kırpıldı): ₺1.000 ve üstü kazançta çalar */
+let KASA=null,kasaLoading=false;
+function loadKasa(){ if(KASA||kasaLoading||!AC) return; kasaLoading=true;
+  fetch("kasa.mp3").then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b,buf=>{ KASA=buf; },()=>{ kasaLoading=false; })).catch(()=>{ kasaLoading=false; }); }
+function playKasa(){ const A=ac(); if(!A||!KASA) return false; try{ const s=A.createBufferSource(),g=A.createGain(); g.gain.value=.95; s.buffer=KASA; s.connect(g); g.connect(MG); s.start(); return true; }catch(e){ return false; } }
+function payday(n){ if(n>=1000){ if(!playKasa()) SFX.cash(); buzz(25); } else SFX.coin(); }
 function tone(f,t,d,o={}){ const os=AC.createOscillator(),g=AC.createGain(); os.type=o.type||"sine"; os.frequency.setValueAtTime(f,t); if(o.to) os.frequency.exponentialRampToValueAtTime(o.to,t+d);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(o.vol||.1,t+(o.a||.006)); g.gain.exponentialRampToValueAtTime(.0005,t+d); os.connect(g); g.connect(MG); os.start(t); os.stop(t+d+.03); }
 let NB=null;

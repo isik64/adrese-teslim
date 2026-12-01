@@ -64,6 +64,11 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - Sürekli çalan, kodla üretilmiş motor sesi kullanıcıya "kafa şişirici" geldi; kaldırıldı. Sesler artık olaya bağlı ve gerçek kayıt dosyalarından çalıyor (`12-arac-sesleri.js`). Aracı göreve gönderince sınıfına göre `motor.mp3`, `araba.mp3` ya da `dizel.mp3`, ardından `trafik.mp3`. Arada bir (40-110 sn'de) arkadan kısık bir motor sesi. Bu dosyalar henüz yok, kullanıcıdan bekleniyor; yokken sessiz. Geri vites bipi kodla, büyük araç depoda yüklenirken üç kez.
 - Esnaf sözleşmeleri ve eski ihaleler kaldırıldı; eski kayıtta ödenen bedel iade ediliyor. Yerine kurumsal sözleşmeler geldi (`13-sozlesme.js`, `S.kont`). Firmalar sahip olunan ilçelerden teklif verir (uydurma adlar): N oyun günü × günde Q sefer, ücret çarpanı, prim, teminat, eksik sefer cezası. Sözleşmeli işler panoya kendiliğinden düşer, rakip kapamaz. Gün sonunda eksik sefer cezası ve itibar kaybı; bitişte prim, teminat iadesi ve itibar. Büyük işler (kamyon/tır ya da değeri yüksek ilçe) ihaleye çıkar: üç teklif, şans fiyat ve itibara bağlı. Aynı anda en fazla 1 + depo seviyesi + şube/6 sözleşme. Alt menüde "İşletmeler" yerine "Sözleşme".
 
+**On birinci tur: şehir trafiği ve ezan (kullanıcının kayıtları).**
+- `trafik-ortam.mp3` (30 sn, mono): harita 3B binaların göründüğü yakınlığa (zoom ≥ 14,2) gelince 15-35 sn'de bir, kaydın rastgele bir yerinden 5-9 sn'lik parça. Ezan sırasında susar. Göreve gönderince de kısa bir parça çalar.
+- `ezan.mp3` (43 sn): kullanıcının gönderdiği akşam ezanı kaydının ilk 15 ve son 30 saniyesi, arada geçiş, ses dengelendi. Oyun saati 18:00-18:30'da günde bir kez (`S.ezanDay`). Ses yakınlığa göre sürekli değişir: yakında yüksek, tepeden bakarken çok kısık. Kayıt bir TRT yayınından; oyun herkese açık yayınlanacaksa kullanım izni ayrıca düşünülmeli.
+- Motor, araba ve dizel kayıtları hâlâ bekleniyor (`motor.mp3`, `araba.mp3`, `dizel.mp3`); yoklar, o yuvalar sessiz.
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

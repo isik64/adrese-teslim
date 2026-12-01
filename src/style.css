@@ -449,3 +449,13 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 .crd.dep .ch .n small{white-space:normal}
 .crd.dep .nx{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .crd.dep .nx b{display:block;font-family:var(--display);font-size:19px;font-weight:700}
+.jb.oz{border-color:var(--gold);background:linear-gradient(160deg,#2a2108,#102033 70%)}
+.jb.oz .jh{color:var(--gold)}
+.jb.rq{border-style:dashed;background:#0d1724;justify-content:space-between}
+.jb.rq .jh{color:var(--gold)}
+.jb.rq b{color:var(--mute)}
+.rqr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
+.rqr b{flex:1;font-family:var(--display);font-size:18px}
+.lad div.rd{border-color:var(--gold);animation:glow 1.4s infinite}
+.lad div .btn{margin-left:auto;height:30px}
+.rqr{flex-wrap:wrap}.rqr b{min-width:90px}.rqr .btn{padding:0 10px}

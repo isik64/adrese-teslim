@@ -276,7 +276,7 @@ function second(){
   if(S.t>G.nextSpawn){ if(open<max) spawnOffer({near:S.delivered===0&&open===0}); G.nextSpawn=S.t+(G.rush?R(3,6):R(6,10))*(open<2?.5:1)/(1+.25*(G.cs.length-1))/ph.rate; }
   for(const pi in S.contracts){ if(!(pi in G.ctNext)) G.ctNext[pi]=S.t+R(4,14); if(S.t>G.ctNext[pi]){ spawnOffer({pi:+pi}); G.ctNext[pi]=S.t+G.biz[pi].iv*R(.85,1.15)*(G.rush?.7:1)/Math.max(.6,ph.rate); } }
   if(S.t>G.nextF){ if(S.delivered>=2&&!G.offers.some(o=>o.firsat)) spawnOffer({firsat:true}); G.nextF=S.t+R(45,75); }
-  tickZones(); dispatch(); finishJobs(); maybeCard(); freightTick();
+  tickZones(); dispatch(); finishJobs(); maybeCard(); freightTick(); rollDay();
   if(S.rules.autoFuel) for(const c of G.cs) if(c.s.vt==="motor"&&c.s.dr>=0&&c.s.fuel<.22) goFuel(c,false);
   const r=isRush(clockMin()); if(r!==G.rush) setRush(r);
   if(!G.rain&&S.t>G.nextRain){ G.rainUntil=S.t+R(70,110); setRain(true); } else if(G.rain&&S.t>G.rainUntil){ setRain(false); G.nextRain=S.t+R(240,400); }
@@ -326,7 +326,7 @@ function start(hot){
   }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
 }
 function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; const d=b.dataset;
-  const now=performance.now(); if(now-(G.lastT||0)<320) return; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
+  const now=performance.now(); if(b===G.lastB&&now-(G.lastT||0)<350) return; G.lastB=b; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
   if(d.tab) { if(d.tab==="tel") G.thread=G.thread&&G.tab==="tel"?null:G.thread; setTab(d.tab); }
   else if(d.th) openThread(d.th);
   else if(d.rep!=null) reply(+d.rep);
@@ -352,6 +352,9 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
   else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
   else if(d.a==="depo") startDepo();
+  else if(d.a==="careerclaim") careerClaim();
+  else if(d.a==="req") reqDlg();
+  else if(d.req){ const [vt,l]=d.req.split(":"); placeReq(vt,+l); }
   else if(d.unseat!=null){ unseat(G.cs[+d.unseat].s); closeDlg(); ui(); save(1); }
   else if(d.kurs){ const [di,k]=d.kurs.split(":"); startKurs(+di,k); }
   else if(d.a==="jback") deselectJob();

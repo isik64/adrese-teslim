@@ -30,6 +30,8 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - Depo kademeleri = bölümler (`DEPO`, `S.dep`, `S.depJob`): Dükkân, Rampalı depo (kamyonet ve komşu ilçeler; haritada "SEFER BÖLGESİ" olur), Aktarma merkezi (kamyon), Lojistik üssü (tır). İnşaat gerçek süreyle yapılıyor, Şirket sekmesinden başlatılıyor. Araç ve iş kilitleri seviye ile depoya bağlı. Kariyer 18 basamak oldu (`S.cv=2`); eski kayıtlarda geçilmiş basamaklar atlanır, depo da sahip olunan araçlara göre kurulmuş sayılır.
 - Büyük araçla küçük iş: istenen sınıftan büyük her araç gönderilebilir. Ama gider artıyor (`costFor`: her büyük kademe için ücretin %14'ü), şehir içinde yavaşlıyor ve kapıda daha uzun bekliyor. İş ekranında "Uygun" ve "Daha büyük araçlar" ayrı listelerde; net kazanç ve gider farkı yazıyor.
 
+**Dördüncü tur.** Ödül hatası: bir önceki turda günlük hedeflerden "own" (mahalle ele geçir) türü yanlışlıkla silinmişti. Kayıtta bu tür kalan oyuncuda `dayReady` her saniye hata veriyor, üst şerit ve ödüller donuyordu. Tür geri kondu. `rollDay` artık her saniye çağrılıyor ve bilinmeyen bir tür görünce günü yeniden kuruyor. Kariyer ödülü Şirket sekmesindeki listeden de alınabiliyor. Çift dokunma koruması yalnızca aynı düğmeye uygulanıyor. Yeni özellik "Özel iş iste": panonun sonunda bir kart; araç sınıfı ve kısa/uzun seçilir, santral 12-22 saniyede %25 fazla ödeyen bir iş bulur. Rakip bu işi kapamaz. Arama ücreti seviyeye bağlı, 150 saniye bekleme süresi var.
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

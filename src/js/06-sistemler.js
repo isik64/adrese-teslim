@@ -157,13 +157,13 @@ function choose(i){ const c=G.card; if(!c) return; let ch=c.ch[i]; if(!ch||ch.di
   G.card=null; G.nextCard=S.t+R(75,125); closeDlg(); ch.run(); for(const k of G.cs) if(inShop(k)&&k.path){ /* atölyeye giren kurye olduğu yerde bekler */ } ui(); save(1); }
 
 /* ================= günlük defter ================= */
-const DAILY={deliver:{t:"20 teslimat yap",g:20,r:400},earn:{t:"₺2.500 kazan",g:2500,r:400},hot:{t:"Sıcak bölgelerden 6 iş teslim et",g:6,r:500},firsat:{t:"2 fırsat siparişi yakala",g:2,r:450},ontime:{t:"15 siparişi zamanında teslim et",g:15,r:400},
+const DAILY={deliver:{t:"20 teslimat yap",g:20,r:400},earn:{t:"₺2.500 kazan",g:2500,r:400},hot:{t:"Sıcak bölgelerden 6 iş teslim et",g:6,r:500},firsat:{t:"2 fırsat siparişi yakala",g:2,r:450},ontime:{t:"15 siparişi zamanında teslim et",g:15,r:400},own:{t:"Bir mahalleyi ele geçir",g:1,r:600},
   dag:{t:"3 panelvan turu bitir",g:3,r:700,need:()=>cntVt("panelvan")+cntVt("kamyonet")>0},sefer:{t:"2 şehir dışı sefer tamamla",g:2,r:1500,need:()=>cntVt("kamyonet")+cntVt("kamyon")+cntVt("tir")>0}};
-function rollDay(){ const t=today(); if(S.day&&S.day.d===t) return; S.streak=(S.day&&S.day.d===today(1))?(S.streak||0)+1:1;
+function rollDay(){ const t=today(); if(S.day&&S.day.d===t&&S.day.g.every(g=>DAILY[g.k])) return; if(S.day&&S.day.d===t) S.day.d=null;   // bilinmeyen hedef türü varsa günü yeniden kur S.streak=(S.day&&S.day.d===today(1))?(S.streak||0)+1:1;
   const ks=Object.keys(DAILY).filter(k=>!DAILY[k].need||DAILY[k].need()),seed=t.split("-").reduce((a,b)=>a*31+ +b,3),g=[]; let i=0; while(g.length<3){ const k=ks[Math.floor(hash(seed,i++)*ks.length)]; if(!g.some(x=>x.k===k)) g.push({k,p:0,c:0}); }
   S.day={d:t,g,b:0}; if(S.streak>=7) S.star=1; }
-function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
-const dayReady=()=>S.day&&(S.day.g.some(g=>!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
+function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&DAILY[k]&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
+const dayReady=()=>S.day&&(S.day.g.some(g=>DAILY[g.k]&&!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
 function claimDay(i){ const d=S.day; if(i==="b"){ if(d.b||!d.g.every(g=>g.c)) return; d.b=1; const r=250*Math.min(7,S.streak||1); S.money+=r; toast(`Günlük hedefler tamam · seri ${S.streak} gün · <b>+₺${fmt(r)}</b>`,"gold"); }
   else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); SFX.cash(); ui(); save(1); }
 
@@ -182,7 +182,7 @@ function pageBiz(){ const ids=Object.keys(S.contracts).map(Number); let h=`<h2>�
 function pageCo(){ const lv=level(),ts=totalShare(),d=S.day;
   let h=`<h2>Adrese Teslim A.Ş.</h2><p class="sub">Seviye ${lv.l} · sonraki seviyeye ${lv.need-lv.x} puan</p>${bar(lv.x/lv.need,"cy big")}
   <span class="lbl sect">Günlük hedefler · seri ${S.streak||1} gün</span>`;
-  d.g.forEach((g,i)=>{ const D_=DAILY[g.k],ok=g.p>=D_.g; h+=`<div class="li${g.c?" dim":""}"><span class="d" style="color:var(--gold)">${g.c?ic("check"):i+1}</span><span class="n"><b>${D_.t}</b>${bar(g.p/D_.g,"gd")}</span><span class="num mut">${fmt(g.p)}/${fmt(D_.g)}</span>${g.c?"":`<button class="btn xs ${ok?"gold":"ghost"}" data-dclaim="${i}" ${ok?"":"disabled"}>₺${D_.r}</button>`}</div>`; });
+  d.g.forEach((g,i)=>{ const D_=DAILY[g.k]; if(!D_) return; const ok=g.p>=D_.g; h+=`<div class="li${g.c?" dim":""}"><span class="d" style="color:var(--gold)">${g.c?ic("check"):i+1}</span><span class="n"><b>${D_.t}</b>${bar(g.p/D_.g,"gd")}</span><span class="num mut">${fmt(g.p)}/${fmt(D_.g)}</span>${g.c?"":`<button class="btn xs ${ok?"gold":"ghost"}" data-dclaim="${i}" ${ok?"":"disabled"}>₺${D_.r}</button>`}</div>`; });
   const all=d.g.every(g=>g.c); h+=`<div class="li${d.b?" dim":""}"><span class="d" style="color:var(--gold)">${ic("star","f")}</span><span class="n"><b>Üçünü de bitir</b><small>Seri ödülü her gün büyür, 7. günde usta kurye adayı gelir</small></span>${d.b?"":`<button class="btn xs ${all?"gold":"ghost"}" data-dclaim="b" ${all?"":"disabled"}>₺${fmt(250*Math.min(7,S.streak||1))}</button>`}</div>
   <span class="lbl sect">Pazar · ${myOwn()}/${D.mah.length} mahalle senin</span><div class="shb"><i style="width:${ts[0]*100}%;background:var(--cini)"></i><i style="width:${ts[1]*100}%;background:${RIV[0].col}"></i><i style="width:${ts[2]*100}%;background:${RIV[1].col}"></i></div>
   <div class="lg"><span><i style="background:var(--cini)"></i>Sen %${Math.round(ts[0]*100)}</span><span><i style="background:${RIV[0].col}"></i>${RIV[0].n} %${Math.round(ts[1]*100)} · ${G.own.filter(o=>o===1).length} mah.</span><span><i style="background:${RIV[1].col}"></i>${RIV[1].n} %${Math.round(ts[2]*100)} · ${G.own.filter(o=>o===2).length} mah.</span></div>

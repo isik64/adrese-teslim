@@ -104,26 +104,41 @@ function boardPlan(){ const l=level().l,dp=S.dep||0,plan=[];
   return plan; }
 function nearAddr(maxD,minGap,n){ const out=[]; for(let t=0;t<200&&out.length<n;t++){ const a=pick(D.addr),d=dist(a[0],G.depot); if(d<300||d>maxD) continue; if(out.some(b=>dist(b[0],a[0])<minGap)) continue; out.push(a); } return out; }
 function orderNN(from,arr){ const left=arr.slice(),out=[]; let cur=from; while(left.length){ let bi=0,bd=1e18; left.forEach((a,i)=>{ const d=dist(cur,a[0]); if(d<bd){bd=d;bi=i;} }); cur=left[bi][0]; out.push(left.splice(bi,1)[0]); } return out; }
-function mkJob(k){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.life[0],K.life[1])};
-  if(k==="dag"||k==="top"){ const n=k==="dag"?Math.floor(R(4,8)):Math.floor(R(3,6));
+function mkJob(k,o={}){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.life[0],K.life[1])};
+  if(k==="dag"||k==="top"){ const n=o.long!=null?(o.long?(k==="dag"?7:5):3):k==="dag"?Math.floor(R(4,8)):Math.floor(R(3,6));
     let pts; if(k==="dag") pts=orderNN(G.depot,nearAddr(1700,160,n)).map(a=>({node:a[0],m:a[2]}));
     else { const ps=D.pois.map((p,i)=>i).filter(i=>dist(D.pois[i].n,G.depot)<1900); const sel=[]; for(let t=0;t<60&&sel.length<n;t++){ const i=pick(ps); if(!sel.includes(i)&&sel.every(q=>dist(D.pois[q].n,D.pois[i].n)>150)) sel.push(i); } pts=orderNN(G.depot,sel.map(i=>[D.pois[i].n,0,D.pois[i].m,i])).map(a=>({node:a[0],m:a[2],pi:a[3]})); }
     if(pts.length<3) return null; let km=0,prev=G.depot; for(const p of pts){ km+=dist(prev,p.node)*1.35/1000; prev=p.node; } km+=dist(prev,G.depot)*1.35/1000;
     j.n=pts.length; j.pts=pts; j.km=km; j.pay=Math.round((150+j.n*60+km*30)/10)*10; j.cost=Math.round(j.pay*.06/5)*5; j.xp=40+j.n*7;
     j.dur=(km*1000/(8.3*TIME_SCALE*VT.panelvan.spd)+j.n*(k==="dag"?5.5:6.5)+8)/60;
     const ms=[...new Set(pts.map(p=>D.mah[p.m].nm))]; j.t=k==="dag"?`${j.n} adrese koli`:`${j.n} dükkândan toplama`; j.sub=ms.slice(0,3).join(", ")+(ms.length>3?"…":""); return j; }
-  const d=pick(DEST[k]); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
+  const ds=DEST[k].slice().sort((a,b)=>a[2]-b[2]),d=o.long==null?pick(ds):pick(o.long?ds.slice(-2):ds.slice(0,2)); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
 function boardTick(){
   for(const j of G.board.slice()) if(S.t>j.born+j.life&&G.fsel!==j){ G.board=G.board.filter(x=>x!==j); }
   if(S.t>=G.nextJob){ for(const [k,n] of boardPlan()){ if(G.board.filter(j=>j.k===k).length<n){ const j=mkJob(k); if(j){ G.board.push(j); G.board.sort((a,b)=>VORD.indexOf(a.vt)-VORD.indexOf(b.vt)); } G.nextJob=S.t+R(2,5); break; } } }
-  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
+  if(G.req&&S.t>=G.req.at){ const q=G.req; G.req=null; const k=q.vt==="panelvan"?pick(["dag","top"]):q.vt==="kamyonet"?"ilce":q.vt==="kamyon"?"sehir":"uzun",j=mkJob(k,{long:q.long});
+    if(j){ j.ozel=1; j.pay=Math.round(j.pay*1.25/10)*10; j.life*=1.6; G.board.unshift(j); toast(`Santral buldu: <b>${j.t}</b> · ₺${fmt(j.pay)} · panonun başında`,"gold"); SFX.alert(); buzz(20); ui(); } else G.reqCd=0; }
+  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&!j.ozel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
     if(pool.length&&Math.random()<.5){ const j=pick(pool),r=pick(RIV); G.board=G.board.filter(x=>x!==j); toast(`<b>${r.n}</b> ${j.dest||j.t} işini kaptı.`,"bad"); if(G.tab==="map") SFX.steal(); } }
 }
 const jobLeft=j=>Math.max(0,j.born+j.life-S.t);
 const durTx=m=>m>=60?`${Math.floor(m/60)} sa ${Math.round(m%60)} dk`:m>=1?`${Math.round(m)} dk`:`${Math.round(m*60)} sn`;
 function jobCard(j){ const lk=!tierOk(j.vt),own=S.couriers.some(v=>canDo(v.vt,j)),f=jobLeft(j)/j.life;
-  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">₺${fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
-function boardHtml(){ if(!G.board||!G.board.length) return ""; return `<div class="jbs" id="jbs">`+G.board.map(jobCard).join("")+`</div>`; }
+  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${j.ozel?" oz":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):j.ozel?"Özel iş":JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">₺${fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
+function boardHtml(){ if(!G.board) return ""; const rq=G.req?`<button class="jb rq" data-a="req"><span class="jh">${ic("phone")}<i>Santral arıyor</i></span><b>${VT[G.req.vt].t} işi</b><span class="jm"><span class="num">${clockTx(G.req.at-S.t)}</span></span></button>`
+    :`<button class="jb rq" data-a="req"><span class="jh">${ic("plus")}<i>Özel iş iste</i></span><b>Kendi işini seç</b><span class="jm"><span class="num">${S.t<(G.reqCd||0)?"Hat meşgul "+clockTx(G.reqCd-S.t):"%25 fazla öder"}</span></span></button>`;
+  return `<div class="jbs" id="jbs">`+G.board.map(jobCard).join("")+rq+`</div>`; }
+/* özel iş: oyuncu araç sınıfını ve kısa/uzun tercihini seçer, santral kısa süre sonra ücreti dolgun bir iş bulur */
+function reqDlg(){ if(G.req){ toast("Santral zaten arıyor, çayını iç."); return; } if(S.t<(G.reqCd||0)){ toast(`Santralin hattı meşgul · ${clockTx(G.reqCd-S.t)}`,"bad"); return; }
+  const vts=VORD.filter(v=>v!=="motor"&&tierOk(v)&&S.couriers.some(c=>c.vt===v));
+  let h=`<div class="hd"><div><span class="lbl" style="color:var(--gold)">Santral</span><h2>Nasıl bir iş?</h2><p>Sen söyle, santral arasın. Bulunan iş %25 fazla öder ve rakip onu kapamaz. Arama ücreti ₺${fmt(reqFee())}.</p></div><button class="x" data-a="close" aria-label="Kapat">${ic("x")}</button></div><div class="chs">`;
+  if(!vts.length) h+=`<p class="hint">Önce galeriden bir panelvan al. Santral motora iş aramaz; motor işleri zaten haritada.</p>`;
+  for(const v of vts){ const off=v!=="panelvan";
+    h+=`<div class="rqr"><span class="vic">${ic(v)}</span><b>${VT[v].t}</b><button class="btn xs ghost" data-req="${v}:0">${off?"Kısa sefer":"Az durak"}</button><button class="btn xs ghost" data-req="${v}:1">${off?"Uzun sefer":"Çok durak"}</button></div>`; }
+  $("dlg").innerHTML=h+`</div>`; $("veil").classList.add("on"); }
+const reqFee=()=>Math.round((50+level().l*25)/10)*10;
+function placeReq(vt,long){ const f=reqFee(); if(S.money<f){ toast(`Arama ücreti ₺${fmt(f)}.`,"bad"); SFX.bad(); return; }
+  S.money-=f; G.req={vt,long,at:S.t+R(12,22)}; G.reqCd=S.t+150; closeDlg(); SFX.send(); toast(pick([`Santral: "Abi bakıyoruz, bir çay söyle."`,`Santral: "${VT[vt].t} işi mi? Tamam, Hasan'a sorayım."`,`Santral: "Telefonlar kızdı, birazdan dönerim."`])); ui(); }
 function selectJob(j){ if(G.sel) deselect(true); G.zsel=null; G.fsel=j; G.follow=false; $("fFollow").classList.remove("on"); previewJob(j); ui(); }
 function previewJob(j){ const nodes=j.pts?[G.depot].concat(j.pts.map(p=>p.node)).concat(j.k==="top"?[G.depot]:[]):[G.depot,GATES[j.gate].node];
   const pts=[]; for(let i=0;i<nodes.length-1;i++){ const r=route(nodes[i],nodes[i+1]); if(r) pts.push(...r.nodes.map(LL)); }
@@ -315,7 +330,7 @@ const careerReady=()=>{ const c=CAREER[S.car]; return !!c&&c.ok(); };
 function careerCheck(){ if(careerReady()&&!G.carT){ G.carT=1; SFX.alert(); buzz(15); ui(); } }
 function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); save(1);
   const n=CAREER[S.car]; $("dlg").innerHTML=`<div class="chap"><span class="lbl">Basamak ${S.car}/${CAREER.length} tamam · +₺${fmt(c.r)} · +${Math.round(c.r*.4)} puan</span><h2>${c.t}</h2>${n?`<p>Sıradaki: <b>${n.t}</b>${n.h?`<br><small>${n.h}</small>`:""}</p>`:`<p>Tır filon yolda. Sırada Gebze aktarma deposu ve İstanbul'un öbür ilçeleri var.</p>`}</div>${careerLadder()}<button class="btn" data-a="close">Devam et</button>`; $("veil").classList.add("on"); ui(); }
-function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++) h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}<span class="num">₺${fmt(CAREER[i].r)}</span></div>`; return h+`</div>`; }
+function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++){ const rd=i===S.car&&CAREER[i].ok(); h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}${rd?" rd":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}${rd&&!$("veil").classList.contains("on")?`<button class="btn xs gold" data-a="careerclaim">Al ₺${fmt(CAREER[i].r)}</button>`:`<span class="num">₺${fmt(CAREER[i].r)}</span>`}</div>`; } return h+`</div>`; }
 function careerHtml(){ return depoHtml()+`<span class="lbl sect">Kariyer · basamak ${Math.min(S.car+1,CAREER.length)}/${CAREER.length}</span>${careerLadder()}`; }
 function goalInfo(){ if(S.till>0) return {t:`Depoda tahsilat bekliyor · ₺${fmt(S.till)}`,k:"till",hot:1};
   const c=CAREER[S.car]; if(!c) return {t:"Filo tamam · sırada Gebze deposu",k:"co"}; if(c.ok()) return {t:`Basamak tamam: ${c.t} · ödül ₺${fmt(c.r)}`,k:"claim",hot:1};

@@ -465,6 +465,16 @@ button.depo.till span{font-family:var(--display);font-weight:700;font-size:16px}
 .crd.dep .ch .n small{white-space:normal}
 .crd.dep .nx{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .crd.dep .nx b{display:block;font-family:var(--display);font-size:19px;font-weight:700}
+.jb.oz{border-color:var(--gold);background:linear-gradient(160deg,#2a2108,#102033 70%)}
+.jb.oz .jh{color:var(--gold)}
+.jb.rq{border-style:dashed;background:#0d1724;justify-content:space-between}
+.jb.rq .jh{color:var(--gold)}
+.jb.rq b{color:var(--mute)}
+.rqr{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line)}
+.rqr b{flex:1;font-family:var(--display);font-size:18px}
+.lad div.rd{border-color:var(--gold);animation:glow 1.4s infinite}
+.lad div .btn{margin-left:auto;height:30px}
+.rqr{flex-wrap:wrap}.rqr b{min-width:90px}.rqr .btn{padding:0 10px}
 </style>
 </head>
 <body>
@@ -1030,7 +1040,7 @@ function second(){
   if(S.t>G.nextSpawn){ if(open<max) spawnOffer({near:S.delivered===0&&open===0}); G.nextSpawn=S.t+(G.rush?R(3,6):R(6,10))*(open<2?.5:1)/(1+.25*(G.cs.length-1))/ph.rate; }
   for(const pi in S.contracts){ if(!(pi in G.ctNext)) G.ctNext[pi]=S.t+R(4,14); if(S.t>G.ctNext[pi]){ spawnOffer({pi:+pi}); G.ctNext[pi]=S.t+G.biz[pi].iv*R(.85,1.15)*(G.rush?.7:1)/Math.max(.6,ph.rate); } }
   if(S.t>G.nextF){ if(S.delivered>=2&&!G.offers.some(o=>o.firsat)) spawnOffer({firsat:true}); G.nextF=S.t+R(45,75); }
-  tickZones(); dispatch(); finishJobs(); maybeCard(); freightTick();
+  tickZones(); dispatch(); finishJobs(); maybeCard(); freightTick(); rollDay();
   if(S.rules.autoFuel) for(const c of G.cs) if(c.s.vt==="motor"&&c.s.dr>=0&&c.s.fuel<.22) goFuel(c,false);
   const r=isRush(clockMin()); if(r!==G.rush) setRush(r);
   if(!G.rain&&S.t>G.nextRain){ G.rainUntil=S.t+R(70,110); setRain(true); } else if(G.rain&&S.t>G.rainUntil){ setRain(false); G.nextRain=S.t+R(240,400); }
@@ -1080,7 +1090,7 @@ function start(hot){
   }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
 }
 function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; const d=b.dataset;
-  const now=performance.now(); if(now-(G.lastT||0)<320) return; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
+  const now=performance.now(); if(b===G.lastB&&now-(G.lastT||0)<350) return; G.lastB=b; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
   if(d.tab) { if(d.tab==="tel") G.thread=G.thread&&G.tab==="tel"?null:G.thread; setTab(d.tab); }
   else if(d.th) openThread(d.th);
   else if(d.rep!=null) reply(+d.rep);
@@ -1106,6 +1116,9 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.seatd){ const [vi,di]=d.seatd.split(":").map(Number); seatAsk(vi,di); }
   else if(d.seatok){ const [vi,di]=d.seatok.split(":").map(Number); doSeat(vi,di); }
   else if(d.a==="depo") startDepo();
+  else if(d.a==="careerclaim") careerClaim();
+  else if(d.a==="req") reqDlg();
+  else if(d.req){ const [vt,l]=d.req.split(":"); placeReq(vt,+l); }
   else if(d.unseat!=null){ unseat(G.cs[+d.unseat].s); closeDlg(); ui(); save(1); }
   else if(d.kurs){ const [di,k]=d.kurs.split(":"); startKurs(+di,k); }
   else if(d.a==="jback") deselectJob();
@@ -1301,13 +1314,13 @@ function choose(i){ const c=G.card; if(!c) return; let ch=c.ch[i]; if(!ch||ch.di
   G.card=null; G.nextCard=S.t+R(75,125); closeDlg(); ch.run(); for(const k of G.cs) if(inShop(k)&&k.path){ /* atölyeye giren kurye olduğu yerde bekler */ } ui(); save(1); }
 
 /* ================= günlük defter ================= */
-const DAILY={deliver:{t:"20 teslimat yap",g:20,r:400},earn:{t:"₺2.500 kazan",g:2500,r:400},hot:{t:"Sıcak bölgelerden 6 iş teslim et",g:6,r:500},firsat:{t:"2 fırsat siparişi yakala",g:2,r:450},ontime:{t:"15 siparişi zamanında teslim et",g:15,r:400},
+const DAILY={deliver:{t:"20 teslimat yap",g:20,r:400},earn:{t:"₺2.500 kazan",g:2500,r:400},hot:{t:"Sıcak bölgelerden 6 iş teslim et",g:6,r:500},firsat:{t:"2 fırsat siparişi yakala",g:2,r:450},ontime:{t:"15 siparişi zamanında teslim et",g:15,r:400},own:{t:"Bir mahalleyi ele geçir",g:1,r:600},
   dag:{t:"3 panelvan turu bitir",g:3,r:700,need:()=>cntVt("panelvan")+cntVt("kamyonet")>0},sefer:{t:"2 şehir dışı sefer tamamla",g:2,r:1500,need:()=>cntVt("kamyonet")+cntVt("kamyon")+cntVt("tir")>0}};
-function rollDay(){ const t=today(); if(S.day&&S.day.d===t) return; S.streak=(S.day&&S.day.d===today(1))?(S.streak||0)+1:1;
+function rollDay(){ const t=today(); if(S.day&&S.day.d===t&&S.day.g.every(g=>DAILY[g.k])) return; if(S.day&&S.day.d===t) S.day.d=null;   // bilinmeyen hedef türü varsa günü yeniden kur S.streak=(S.day&&S.day.d===today(1))?(S.streak||0)+1:1;
   const ks=Object.keys(DAILY).filter(k=>!DAILY[k].need||DAILY[k].need()),seed=t.split("-").reduce((a,b)=>a*31+ +b,3),g=[]; let i=0; while(g.length<3){ const k=ks[Math.floor(hash(seed,i++)*ks.length)]; if(!g.some(x=>x.k===k)) g.push({k,p:0,c:0}); }
   S.day={d:t,g,b:0}; if(S.streak>=7) S.star=1; }
-function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
-const dayReady=()=>S.day&&(S.day.g.some(g=>!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
+function dEmit(k,n=1){ if(!S.day) return; for(const g of S.day.g) if(g.k===k&&DAILY[k]&&g.p<DAILY[k].g) g.p=Math.min(DAILY[k].g,g.p+n); }
+const dayReady=()=>S.day&&(S.day.g.some(g=>DAILY[g.k]&&!g.c&&g.p>=DAILY[g.k].g)||(!S.day.b&&S.day.g.every(g=>g.c)));
 function claimDay(i){ const d=S.day; if(i==="b"){ if(d.b||!d.g.every(g=>g.c)) return; d.b=1; const r=250*Math.min(7,S.streak||1); S.money+=r; toast(`Günlük hedefler tamam · seri ${S.streak} gün · <b>+₺${fmt(r)}</b>`,"gold"); }
   else { const g=d.g[i]; if(!g||g.c||g.p<DAILY[g.k].g) return; g.c=1; S.money+=DAILY[g.k].r; toast(`Günlük hedef · <b>+₺${DAILY[g.k].r}</b>`,"gold"); } bump(); SFX.cash(); ui(); save(1); }
 
@@ -1326,7 +1339,7 @@ function pageBiz(){ const ids=Object.keys(S.contracts).map(Number); let h=`<h2>�
 function pageCo(){ const lv=level(),ts=totalShare(),d=S.day;
   let h=`<h2>Adrese Teslim A.Ş.</h2><p class="sub">Seviye ${lv.l} · sonraki seviyeye ${lv.need-lv.x} puan</p>${bar(lv.x/lv.need,"cy big")}
   <span class="lbl sect">Günlük hedefler · seri ${S.streak||1} gün</span>`;
-  d.g.forEach((g,i)=>{ const D_=DAILY[g.k],ok=g.p>=D_.g; h+=`<div class="li${g.c?" dim":""}"><span class="d" style="color:var(--gold)">${g.c?ic("check"):i+1}</span><span class="n"><b>${D_.t}</b>${bar(g.p/D_.g,"gd")}</span><span class="num mut">${fmt(g.p)}/${fmt(D_.g)}</span>${g.c?"":`<button class="btn xs ${ok?"gold":"ghost"}" data-dclaim="${i}" ${ok?"":"disabled"}>₺${D_.r}</button>`}</div>`; });
+  d.g.forEach((g,i)=>{ const D_=DAILY[g.k]; if(!D_) return; const ok=g.p>=D_.g; h+=`<div class="li${g.c?" dim":""}"><span class="d" style="color:var(--gold)">${g.c?ic("check"):i+1}</span><span class="n"><b>${D_.t}</b>${bar(g.p/D_.g,"gd")}</span><span class="num mut">${fmt(g.p)}/${fmt(D_.g)}</span>${g.c?"":`<button class="btn xs ${ok?"gold":"ghost"}" data-dclaim="${i}" ${ok?"":"disabled"}>₺${D_.r}</button>`}</div>`; });
   const all=d.g.every(g=>g.c); h+=`<div class="li${d.b?" dim":""}"><span class="d" style="color:var(--gold)">${ic("star","f")}</span><span class="n"><b>Üçünü de bitir</b><small>Seri ödülü her gün büyür, 7. günde usta kurye adayı gelir</small></span>${d.b?"":`<button class="btn xs ${all?"gold":"ghost"}" data-dclaim="b" ${all?"":"disabled"}>₺${fmt(250*Math.min(7,S.streak||1))}</button>`}</div>
   <span class="lbl sect">Pazar · ${myOwn()}/${D.mah.length} mahalle senin</span><div class="shb"><i style="width:${ts[0]*100}%;background:var(--cini)"></i><i style="width:${ts[1]*100}%;background:${RIV[0].col}"></i><i style="width:${ts[2]*100}%;background:${RIV[1].col}"></i></div>
   <div class="lg"><span><i style="background:var(--cini)"></i>Sen %${Math.round(ts[0]*100)}</span><span><i style="background:${RIV[0].col}"></i>${RIV[0].n} %${Math.round(ts[1]*100)} · ${G.own.filter(o=>o===1).length} mah.</span><span><i style="background:${RIV[1].col}"></i>${RIV[1].n} %${Math.round(ts[2]*100)} · ${G.own.filter(o=>o===2).length} mah.</span></div>
@@ -1611,26 +1624,41 @@ function boardPlan(){ const l=level().l,dp=S.dep||0,plan=[];
   return plan; }
 function nearAddr(maxD,minGap,n){ const out=[]; for(let t=0;t<200&&out.length<n;t++){ const a=pick(D.addr),d=dist(a[0],G.depot); if(d<300||d>maxD) continue; if(out.some(b=>dist(b[0],a[0])<minGap)) continue; out.push(a); } return out; }
 function orderNN(from,arr){ const left=arr.slice(),out=[]; let cur=from; while(left.length){ let bi=0,bd=1e18; left.forEach((a,i)=>{ const d=dist(cur,a[0]); if(d<bd){bd=d;bi=i;} }); cur=left[bi][0]; out.push(left.splice(bi,1)[0]); } return out; }
-function mkJob(k){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.life[0],K.life[1])};
-  if(k==="dag"||k==="top"){ const n=k==="dag"?Math.floor(R(4,8)):Math.floor(R(3,6));
+function mkJob(k,o={}){ const K=JK[k],j={id:G.jid++,k,vt:K.vt,born:S.t,life:R(K.life[0],K.life[1])};
+  if(k==="dag"||k==="top"){ const n=o.long!=null?(o.long?(k==="dag"?7:5):3):k==="dag"?Math.floor(R(4,8)):Math.floor(R(3,6));
     let pts; if(k==="dag") pts=orderNN(G.depot,nearAddr(1700,160,n)).map(a=>({node:a[0],m:a[2]}));
     else { const ps=D.pois.map((p,i)=>i).filter(i=>dist(D.pois[i].n,G.depot)<1900); const sel=[]; for(let t=0;t<60&&sel.length<n;t++){ const i=pick(ps); if(!sel.includes(i)&&sel.every(q=>dist(D.pois[q].n,D.pois[i].n)>150)) sel.push(i); } pts=orderNN(G.depot,sel.map(i=>[D.pois[i].n,0,D.pois[i].m,i])).map(a=>({node:a[0],m:a[2],pi:a[3]})); }
     if(pts.length<3) return null; let km=0,prev=G.depot; for(const p of pts){ km+=dist(prev,p.node)*1.35/1000; prev=p.node; } km+=dist(prev,G.depot)*1.35/1000;
     j.n=pts.length; j.pts=pts; j.km=km; j.pay=Math.round((150+j.n*60+km*30)/10)*10; j.cost=Math.round(j.pay*.06/5)*5; j.xp=40+j.n*7;
     j.dur=(km*1000/(8.3*TIME_SCALE*VT.panelvan.spd)+j.n*(k==="dag"?5.5:6.5)+8)/60;
     const ms=[...new Set(pts.map(p=>D.mah[p.m].nm))]; j.t=k==="dag"?`${j.n} adrese koli`:`${j.n} dükkândan toplama`; j.sub=ms.slice(0,3).join(", ")+(ms.length>3?"…":""); return j; }
-  const d=pick(DEST[k]); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
+  const ds=DEST[k].slice().sort((a,b)=>a[2]-b[2]),d=o.long==null?pick(ds):pick(o.long?ds.slice(-2):ds.slice(0,2)); j.dest=d[0]; j.gate=d[1]; j.dur=d[2]*R(.88,1.14); j.pay=Math.round(d[3]*R(.9,1.12)/50)*50; j.cost=Math.round(j.pay*.15/50)*50; j.xp=K.xp; j.t=d[0]; j.sub=`Aksaray deposu → ${GATES[d[1]].n} → ${d[0]}`; return j; }
 function boardTick(){
   for(const j of G.board.slice()) if(S.t>j.born+j.life&&G.fsel!==j){ G.board=G.board.filter(x=>x!==j); }
   if(S.t>=G.nextJob){ for(const [k,n] of boardPlan()){ if(G.board.filter(j=>j.k===k).length<n){ const j=mkJob(k); if(j){ G.board.push(j); G.board.sort((a,b)=>VORD.indexOf(a.vt)-VORD.indexOf(b.vt)); } G.nextJob=S.t+R(2,5); break; } } }
-  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
+  if(G.req&&S.t>=G.req.at){ const q=G.req; G.req=null; const k=q.vt==="panelvan"?pick(["dag","top"]):q.vt==="kamyonet"?"ilce":q.vt==="kamyon"?"sehir":"uzun",j=mkJob(k,{long:q.long});
+    if(j){ j.ozel=1; j.pay=Math.round(j.pay*1.25/10)*10; j.life*=1.6; G.board.unshift(j); toast(`Santral buldu: <b>${j.t}</b> · ₺${fmt(j.pay)} · panonun başında`,"gold"); SFX.alert(); buzz(20); ui(); } else G.reqCd=0; }
+  if(S.t>G.nextGrab){ G.nextGrab=S.t+R(80,140); const pool=G.board.filter(j=>j!==G.fsel&&!j.ozel&&S.t-j.born>40&&tierOk(j.vt)&&S.couriers.some(v=>canDo(v.vt,j)));
     if(pool.length&&Math.random()<.5){ const j=pick(pool),r=pick(RIV); G.board=G.board.filter(x=>x!==j); toast(`<b>${r.n}</b> ${j.dest||j.t} işini kaptı.`,"bad"); if(G.tab==="map") SFX.steal(); } }
 }
 const jobLeft=j=>Math.max(0,j.born+j.life-S.t);
 const durTx=m=>m>=60?`${Math.floor(m/60)} sa ${Math.round(m%60)} dk`:m>=1?`${Math.round(m)} dk`:`${Math.round(m*60)} sn`;
 function jobCard(j){ const lk=!tierOk(j.vt),own=S.couriers.some(v=>canDo(v.vt,j)),f=jobLeft(j)/j.life;
-  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">₺${fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
-function boardHtml(){ if(!G.board||!G.board.length) return ""; return `<div class="jbs" id="jbs">`+G.board.map(jobCard).join("")+`</div>`; }
+  return `<button class="jb t-${j.vt}${lk?" lk":!own?" no":""}${j.ozel?" oz":""}${G.fsel===j?" on":""}" data-job="${j.id}"><span class="jh">${ic(j.vt)}<i>${lk?lockTx(j.vt):j.ozel?"Özel iş":JK[j.k].t}</i>${lk?ic("lock"):""}</span><b>${j.t}</b><span class="jm"><span class="num gold">₺${fmt(j.pay)}</span><span class="num">${durTx(j.dur)}</span></span><span class="jt"><i style="width:${Math.round(f*100)}%"></i></span></button>`; }
+function boardHtml(){ if(!G.board) return ""; const rq=G.req?`<button class="jb rq" data-a="req"><span class="jh">${ic("phone")}<i>Santral arıyor</i></span><b>${VT[G.req.vt].t} işi</b><span class="jm"><span class="num">${clockTx(G.req.at-S.t)}</span></span></button>`
+    :`<button class="jb rq" data-a="req"><span class="jh">${ic("plus")}<i>Özel iş iste</i></span><b>Kendi işini seç</b><span class="jm"><span class="num">${S.t<(G.reqCd||0)?"Hat meşgul "+clockTx(G.reqCd-S.t):"%25 fazla öder"}</span></span></button>`;
+  return `<div class="jbs" id="jbs">`+G.board.map(jobCard).join("")+rq+`</div>`; }
+/* özel iş: oyuncu araç sınıfını ve kısa/uzun tercihini seçer, santral kısa süre sonra ücreti dolgun bir iş bulur */
+function reqDlg(){ if(G.req){ toast("Santral zaten arıyor, çayını iç."); return; } if(S.t<(G.reqCd||0)){ toast(`Santralin hattı meşgul · ${clockTx(G.reqCd-S.t)}`,"bad"); return; }
+  const vts=VORD.filter(v=>v!=="motor"&&tierOk(v)&&S.couriers.some(c=>c.vt===v));
+  let h=`<div class="hd"><div><span class="lbl" style="color:var(--gold)">Santral</span><h2>Nasıl bir iş?</h2><p>Sen söyle, santral arasın. Bulunan iş %25 fazla öder ve rakip onu kapamaz. Arama ücreti ₺${fmt(reqFee())}.</p></div><button class="x" data-a="close" aria-label="Kapat">${ic("x")}</button></div><div class="chs">`;
+  if(!vts.length) h+=`<p class="hint">Önce galeriden bir panelvan al. Santral motora iş aramaz; motor işleri zaten haritada.</p>`;
+  for(const v of vts){ const off=v!=="panelvan";
+    h+=`<div class="rqr"><span class="vic">${ic(v)}</span><b>${VT[v].t}</b><button class="btn xs ghost" data-req="${v}:0">${off?"Kısa sefer":"Az durak"}</button><button class="btn xs ghost" data-req="${v}:1">${off?"Uzun sefer":"Çok durak"}</button></div>`; }
+  $("dlg").innerHTML=h+`</div>`; $("veil").classList.add("on"); }
+const reqFee=()=>Math.round((50+level().l*25)/10)*10;
+function placeReq(vt,long){ const f=reqFee(); if(S.money<f){ toast(`Arama ücreti ₺${fmt(f)}.`,"bad"); SFX.bad(); return; }
+  S.money-=f; G.req={vt,long,at:S.t+R(12,22)}; G.reqCd=S.t+150; closeDlg(); SFX.send(); toast(pick([`Santral: "Abi bakıyoruz, bir çay söyle."`,`Santral: "${VT[vt].t} işi mi? Tamam, Hasan'a sorayım."`,`Santral: "Telefonlar kızdı, birazdan dönerim."`])); ui(); }
 function selectJob(j){ if(G.sel) deselect(true); G.zsel=null; G.fsel=j; G.follow=false; $("fFollow").classList.remove("on"); previewJob(j); ui(); }
 function previewJob(j){ const nodes=j.pts?[G.depot].concat(j.pts.map(p=>p.node)).concat(j.k==="top"?[G.depot]:[]):[G.depot,GATES[j.gate].node];
   const pts=[]; for(let i=0;i<nodes.length-1;i++){ const r=route(nodes[i],nodes[i+1]); if(r) pts.push(...r.nodes.map(LL)); }
@@ -1822,7 +1850,7 @@ const careerReady=()=>{ const c=CAREER[S.car]; return !!c&&c.ok(); };
 function careerCheck(){ if(careerReady()&&!G.carT){ G.carT=1; SFX.alert(); buzz(15); ui(); } }
 function careerClaim(){ if(!careerReady()) return; const c=CAREER[S.car],lv0=level().l; S.money+=c.r; S.earned+=c.r; S.xp+=Math.round(c.r*.4); S.car++; if(level().l>lv0) setTimeout(()=>levelUp(level().l),900); G.carT=0; bump(); SFX.chapter(); save(1);
   const n=CAREER[S.car]; $("dlg").innerHTML=`<div class="chap"><span class="lbl">Basamak ${S.car}/${CAREER.length} tamam · +₺${fmt(c.r)} · +${Math.round(c.r*.4)} puan</span><h2>${c.t}</h2>${n?`<p>Sıradaki: <b>${n.t}</b>${n.h?`<br><small>${n.h}</small>`:""}</p>`:`<p>Tır filon yolda. Sırada Gebze aktarma deposu ve İstanbul'un öbür ilçeleri var.</p>`}</div>${careerLadder()}<button class="btn" data-a="close">Devam et</button>`; $("veil").classList.add("on"); ui(); }
-function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++) h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}<span class="num">₺${fmt(CAREER[i].r)}</span></div>`; return h+`</div>`; }
+function careerLadder(){ const a=Math.max(0,S.car-1),b=Math.min(CAREER.length,a+4); let h=`<div class="lad">`; for(let i=a;i<b;i++){ const rd=i===S.car&&CAREER[i].ok(); h+=`<div class="${i<S.car?"ok":i===S.car?"cur":""}${rd?" rd":""}"><i>${i<S.car?ic("check"):i+1}</i>${CAREER[i].t}${rd&&!$("veil").classList.contains("on")?`<button class="btn xs gold" data-a="careerclaim">Al ₺${fmt(CAREER[i].r)}</button>`:`<span class="num">₺${fmt(CAREER[i].r)}</span>`}</div>`; } return h+`</div>`; }
 function careerHtml(){ return depoHtml()+`<span class="lbl sect">Kariyer · basamak ${Math.min(S.car+1,CAREER.length)}/${CAREER.length}</span>${careerLadder()}`; }
 function goalInfo(){ if(S.till>0) return {t:`Depoda tahsilat bekliyor · ₺${fmt(S.till)}`,k:"till",hot:1};
   const c=CAREER[S.car]; if(!c) return {t:"Filo tamam · sırada Gebze deposu",k:"co"}; if(c.ok()) return {t:`Basamak tamam: ${c.t} · ödül ₺${fmt(c.r)}`,k:"claim",hot:1};

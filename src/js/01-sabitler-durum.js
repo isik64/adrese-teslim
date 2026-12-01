@@ -84,7 +84,7 @@ function loadState(d){ if(!d) return;
   if(d.v===2||d.v===3){ S=Object.assign(fresh(),d); if(d.v===2) migrate3(); if(d.depV!==1) S.dep=null; if(d.cv!==4) S.cv=0; if(!d.dist) S.dist=null; S.rules=Object.assign(fresh().rules,d.rules||{}); S.rules.kinds=Object.assign({yemek:1,tatli:1,eczane:1,market:1},(d.rules||{}).kinds||{}); if(S.mv!==3){ S.mi=0;S.mp=0;S.mv=3; } }
   else if(d.v===1){ const f=fresh(); for(const k of ["money","xp","delivered","ontime","km","earned","scores","sound"]) if(d[k]!=null) f[k]=d[k]; f.couriers[0].up=Object.assign(f.couriers[0].up,d.up||{}); f.couriers[0].fuel=d.fuel??1; f.couriers[0].del=d.delivered||0; S=f; } }
 try{ loadState(JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem("fatih-ekspres-v1")||"null")); }catch(e){}
-function save(force){ for(const c of G.cs) c.s.node=c.node; S.last=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} cloudSave(force); }
+function save(force){ if(G.noSave) return; for(const c of G.cs) c.s.node=c.node; S.last=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} cloudSave(force); }
 /* kalıcı kayıt: tarayıcı belleği silinse de ilerleme sayfanın kendi deposunda durur, kişiye özeldir */
 let CLOUD=null,cloudBusy=false,cloudAt=0,cloudOk=0;
 async function cloudInit(){ try{ if(!window.claude||!window.claude.use) return; const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]); if(!db||!user) return; const id=await user.id(); if(id) CLOUD=db.doc("data/users/"+id+"/save"); }catch(e){} }

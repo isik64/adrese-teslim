@@ -305,11 +305,11 @@ function start(hot){
     buildBiz(); initStory(); initFreight(); if(S.dep==null) S.dep=Math.max(0,...S.couriers.map(v=>depFor(v.vt)));   // eski kayıt: sahip olduğu araçların deposu kurulmuş sayılır
     if(!S.dist) S.dist=(S.dep||0)>=1?Object.fromEntries(DISTS.map(x=>[x.id,1])):{};   // eski kayıt: rampalı depo vardıysa ilçeler açıktı
     if(S.stock==null) S.stock=0;
-    if(S.car<0||S.cv!==4){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=4; } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
-    initZones(); rollDay(); G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
-    $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); { const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; } G.bld=genBuildings();
+    try{ if(S.car<0||S.cv!==4){ S.car=0; while(S.car<CAREER.length-1&&CAREER[S.car].ok()) S.car++; S.cv=4; } }catch(e){ console.error(e); S.car=Math.max(0,S.car|0); } if(!S.rct) initRct(); delete S.rct[G.hacer]; if(!S.share||S.share.length!==D.mah.length) initShare(); G.rhome=RIV.map(r=>D.addr.filter(a=>dll(LL(a[0]),r.home)<1500));
+    initZones(); try{ rollDay(); }catch(e){ console.error(e); S.day=null; rollDay(); } G.own=S.share.map((_,i)=>ownerOf(i)); initSeen();
+    $("bootTx").textContent="Şehir kuruluyor…"; await new Promise(r=>setTimeout(r,30)); try{ const L=lmGeo(); LMX=L.ex; G.lmk=L.fc; }catch(e){ console.error(e); LMX=[]; G.lmk=fc([]); } G.bld=genBuildings();
     G.cs=S.couriers.map(mkRun); G.cur=0; G.follow=true; const c0=G.cs[0], b=D.bbox;
-    const away=calcAway(),back=resumeRuns();
+    let away=null,back={n:0,sum:0,list:[]}; try{ away=calcAway(); }catch(e){ console.error(e); } try{ back=resumeRuns(); }catch(e){ console.error(e); for(const c of G.cs){ c.s.run=null; c.away=false; } }
     shownMoney=S.money;
     map=new maplibregl.Map({container:"map",style:makeStyle(),center:[c0.lon,c0.lat],zoom:15.9,pitch:56,bearing:-18,minZoom:IL?9.2:12.2,maxZoom:18,maxPitch:60,
       maxBounds:IL?[[27.9,40.72],[29.98,41.62]]:[[b[0]-.01,b[1]-.008],[b[2]+.01,b[3]+.008]],attributionControl:false,localIdeographFontFamily:'"Barlow Condensed","Arial Narrow",sans-serif',fadeDuration:150});
@@ -330,8 +330,13 @@ function start(hot){
     map.on("click",e=>{ const t=e.originalEvent&&e.originalEvent.target; if(t&&t.closest&&t.closest(".maplibregl-marker")) return; if(G.sel) deselect(); else if(G.fsel) deselectJob();
       else { const f=map.queryRenderedFeatures(e.point,{layers:["oth"]})[0]; if(f&&f.properties.id) selectDist(f.properties.id); else if(G.dsel){ G.dsel=null; ui(); } } });
     map.on("error",e=>console.warn(e&&e.error));
-  }).catch(e=>{ $("bootTx").textContent="Harita verisi yüklenemedi. Sayfayı yenileyip tekrar dene."; console.error(e); });
+  }).catch(e=>{ console.error(e); bootFail(e); });
 }
+/* açılış hatası: sebebi yaz, yeniden denemeyi ve kaydı yedekleyip temiz başlamayı öner (kayıt silinmez, yedeğe alınır) */
+function bootFail(e){ G.noSave=true; const net=e&&/fetch|network|Load failed|Failed to fetch|^\d+$/i.test(String(e&&e.message||e));
+  const b=$("bootTx"); b.innerHTML=(net?"Harita dosyası inemedi. İnternet bağlantını kontrol et.":"Oyun açılırken bir hata oldu.")+`<br><small style="opacity:.7;font-size:11px">${String(e&&e.message||e).slice(0,160).replace(/</g,"&lt;")}</small><br>`
+    +`<button style="margin:12px 6px 0;padding:10px 16px;border-radius:10px;background:#2fd6c3;color:#04201d;font-weight:700" onclick="location.reload()">Yeniden dene</button>`
+    +(net?"":`<button style="margin:12px 6px 0;padding:10px 16px;border-radius:10px;background:#243446;color:#eaf0f7" onclick="try{localStorage.setItem('fatih-ekspres-yedek-'+Date.now(),localStorage.getItem(SAVE_KEY)||'');localStorage.removeItem(SAVE_KEY);}catch(x){} location.reload()">Kaydı yedekle, temiz başla</button>`); }
 function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; const d=b.dataset;
   const now=performance.now(); if(b===G.lastB&&now-(G.lastT||0)<350) return; G.lastB=b; G.lastT=now;   // aynı dokunuşun ikinci kez sayılmasını engeller
   if(d.tab) { if(d.tab==="tel") G.thread=G.thread&&G.tab==="tel"?null:G.thread; setTab(d.tab); }

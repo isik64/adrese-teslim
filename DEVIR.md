@@ -49,6 +49,12 @@ Kullanıcı "akıcılık eksik, oyuna bağlı kalamıyoruz" dedi; 8. bölümdeki
 - Donma ve çift dokunma: basınca küçülen düğmeler parmağın altından kayıp dokunuşu kaçırıyordu, kaldırıldı. Basılı kalma bekletmesi en fazla 1,2 sn sürüyor. Araç konumları saniyede 25 kez gönderiliyor.
 - Kariyer 26 basamak (`S.cv=4`).
 
+**Sekizinci tur: bütün İstanbul'un ana yol ağı (yol haritasının 1. adımı).**
+- Veri kaynağı: `Samet-Batuhan/Trafik_Tahmini_ve_Rota_Planlama_` deposundaki Overpass önbelleği (`cache/*.json`). OpenStreetMap, 4 Ocak 2025, ODbL. Bütün 39 ilçede sokak seviyesinde yol var: 142 bin yol, 800 bin nokta. Fatih'in yolları da baştan bu önbellekten gelmişti. Aynı depoda İBB açık verisi de var: 720 akaryakıt istasyonu, 708 İSPARK otoparkı, Ocak 2024 saatlik trafik hızları (`trafik_veri/ocak.csv`). Bunların lisansı (İBB Açık Veri) kullanmadan önce teyit edilmeli.
+- `anayol.json` (1,2 MB): otoyol, ekspres, birinci ve ikinci derece yollar; kavşaktan kavşağa kenarlar, en büyük bağlı bileşen, geometri sadeleştirilmiş. Üreten betik `tools/anayol-verisi.py`.
+- `src/js/11-anayol.js`: ayrı bir rota ağı (A*). Fatih'ten çıkan araç kapıdan sonra bu ağda gerçek rotayla hedefe gider, aynı yoldan döner. Konum sefer saatinden hesaplandığı için sayfa kapalıyken de doğru. Haritada rotası şoför renginde kesik çizgi; çipe dokununca araç takip edilir. Dış hedefler (Ankara gibi) ağın ucunda biter.
+- Sıradaki adımlar (onaylı): 2) şube kurulan ilçenin sokak dosyası ve üretilmiş binalar, o ilçede panelvan ve motor işi; 3) İBB trafik ve istasyon verisi (lisans teyidiyle); 4) ilçe simge yapıları.
+
 **Doğrulanmayanlar.** Gerçek telefonda dokunma ve akıcılık denenmedi. Denge (fiyat, süre, ücret) ilk tahmin. Ses değişmedi.
 
 ---

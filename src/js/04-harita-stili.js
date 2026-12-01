@@ -16,7 +16,7 @@ function makeStyle(){
       fatih:{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:D.fatih}}},
       lm:{type:"geojson",data:fc(lm)},wt:{type:"geojson",data:fc(wt)},poi:{type:"geojson",data:poiFC()},zones:{type:"geojson",data:fc([])},
       traffic:{type:"geojson",data:fc([])},route:{type:"geojson",data:fc([])},route2:{type:"geojson",data:fc([])},preview:{type:"geojson",data:fc([])},
-      me:{type:"geojson",data:fc([])},trips:{type:"geojson",data:fc([])},tripsP:{type:"geojson",data:fc([])}},
+      me:{type:"geojson",data:fc([])},trips:{type:"geojson",data:fc([])},hw:{type:"geojson",data:hwFC(),tolerance:.4,buffer:16},tripsP:{type:"geojson",data:fc([])}},
     layers:[
       {id:"sea",type:"background",paint:{"background-color":"#06131d"}},
       {id:"oth",type:"fill",source:"oth",paint:{"fill-color":"#0b1722"}},
@@ -30,6 +30,9 @@ function makeStyle(){
       {id:"shore",type:"line",source:"fatih",paint:{"line-color":"#2fd6c3","line-width":z(5,8,12,16),"line-blur":z(5,8,12,16),"line-opacity":.16}},
       {id:"edge",type:"line",source:"fatih",paint:{"line-color":"#3d6f86","line-width":1.1,"line-opacity":.8}},
       {id:"mahline",type:"line",source:"mah",minzoom:13.5,paint:{"line-color":"#5f7ea3","line-width":.6,"line-opacity":.22,"line-dasharray":[3,3]}},
+      {id:"hw2",type:"line",source:"hw",minzoom:10.5,filter:["==",["get","c"],2],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#7a5c34","line-width":z(.4,1,3,8),"line-opacity":.8}},
+      {id:"hw1",type:"line",source:"hw",filter:["==",["get","c"],1],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#c98a3a","line-width":z(.7,1.5,4.6,11),"line-opacity":.9}},
+      {id:"hw0",type:"line",source:"hw",filter:["==",["get","c"],0],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffc66e","line-width":z(1.1,2.2,5.6,13)}},
       {id:"r5",type:"line",source:"roads",minzoom:13,filter:[">=",["get","c"],4],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#263950","line-width":z(.4,1,3.4,9)}},
       {id:"r3",type:"line",source:"roads",filter:cls(3),layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#3a5273","line-width":z(.6,1.5,4.6,12)}},
       {id:"rg",type:"line",source:"roads",filter:le(2),layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#f5a742","line-width":z(4,8,16,30),"line-blur":z(4,7,12,20),"line-opacity":["match",["get","c"],0,.3,1,.22,.12]}},

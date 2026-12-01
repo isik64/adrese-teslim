@@ -215,7 +215,7 @@ function freightArrive(c,st){ const r=c.s.run;
     if(st.m>=0) addShare(st.m,0,.5);
     if(st.type==="drop2"&&r.done>=r.n){ finishRun(c,false); c.stops=[{type:"park",node:G.depot}]; } }
   else if(st.type==="unload"){ finishRun(c,r.off); }
-  else if(st.type==="gate"){ r.ph="away"; r.until=Date.now()+r.dur*60000; c.away=true; c.node=st.node; c.stops=[]; c.path=null;
+  else if(st.type==="gate"){ r.ph="away"; r.until=Date.now()+r.dur*60000; c.away=true; c.hp=undefined; c.node=st.node; c.stops=[]; c.path=null;
     toast(`<b>${vName(c)}</b> ${GATES[r.gate].n} çıkışından şehirden çıktı · ${r.dest} · ${durTx(r.dur)}`,"good"); }
 }
 function finishRun(c,toTill,silent){ const r=c.s.run; if(!r) return 0; const late=r.ozel&&r.dl&&Date.now()>r.dl; if(late) r.pay=Math.round(r.pay*.67/10)*10;
@@ -239,7 +239,7 @@ function freightStatus0(c){ const r=c.s.run,st=c.stops[0];
   if(!st) return r.t; if(st.type==="load") return "Depoda yükleniyor"; if(st.type==="gate") return `${GATES[r.gate].n} çıkışına gidiyor`;
   if(st.type==="drop2") return `Koli dağıtıyor · ${r.done}/${r.n}`; if(st.type==="pick2") return `Toplama · ${r.done}/${r.n}`; if(st.type==="unload") return r.off?`${r.dest} dönüşü · depoya`:"Depoya boşaltmaya"; return r.t; }
 function freightTick(){
-  for(const c of G.cs){ const r=c.s.run; if(r&&r.ph==="away"&&Date.now()>=r.until){ r.ph="back"; c.away=false; const g=GATES[r.gate]; c.node=g.node; c.lon=LON[g.node]; c.lat=LAT[g.node]; c.path=null; c.stops=[{type:"unload",node:G.depot}]; replan(c);
+  for(const c of G.cs){ const r=c.s.run; if(r&&r.ph==="away"&&Date.now()>=r.until){ r.ph="back"; c.away=false; c.hp=undefined; const g=GATES[r.gate]; c.node=g.node; c.lon=LON[g.node]; c.lat=LAT[g.node]; c.path=null; c.stops=[{type:"unload",node:G.depot}]; replan(c);
       toast(`<b>${vName(c)}</b> ${r.dest} dönüşü · şehre girdi`,"good"); if(G.tab==="map") SFX.msg(); } }
   for(const d of S.staff){ if(d.kurs&&Date.now()>=d.kurs.until){ const k=d.kurs.k; d.kurs=null; if(k==="src") d.src=1; else if(!d.lic.includes(k)) d.lic.push(k); toast(`<b>${d.name}</b> ${KURS[k].t} aldı.`,"good"); SFX.win(); ui(); save(1); } }
   if(S.depJob&&Date.now()>=S.depJob.until){ S.depJob=null; S.dep=(S.dep||0)+1; depoDone(); }

@@ -61,7 +61,6 @@ function distListHtml(){ if(!IL||(S.dep||0)<1) return ""; const mine=ownedList()
   for(const id of av.sort((a,b)=>distCost(a,1)-distCost(b,1)).slice(0,6)) h+=`<div class="dl"><span>${ic("plus")}</span><b>${ilN(id)}</b><small>₺${fmt(distCost(id,1))}</small><button class="btn xs ghost" data-dsel="${id}">Bak</button></div>`;
   return h+`<p class="hint">Haritada bir ilçeye dokunarak da şube kurabilir, depoyu yükseltebilirsin.</p></div>`; }
 /* uzaktaki seferler haritada: kapıdan hedefe kesik çizgi, üstünde araç noktası */
-function tripsTick(){ if(!map||!map.getSource("trips")) return; const L=[],P=[];
-  for(const c of G.cs){ const r=c.s.run; if(!r||r.ph!=="away"||!r.to) continue; const g=LL(GATES[r.gate].node),to=r.to,tot=r.dur*60000,f=Math.max(0,Math.min(1,1-(r.until-Date.now())/tot)),t=f<.5?f*2:(1-f)*2;
-    L.push(line([g,to],{col:dcol(drvOf(c.s))})); P.push({type:"Feature",properties:{col:dcol(drvOf(c.s)),n:vName(c)},geometry:{type:"Point",coordinates:[g[0]+(to[0]-g[0])*t,g[1]+(to[1]-g[1])*t]}}); }
-  map.getSource("trips").setData(fc(L)); map.getSource("tripsP").setData(fc(P)); }
+function tripsTick(){ if(!map||!map.getSource("trips")) return; const L=[],sig=[];
+  for(const c of G.cs){ const r=c.s.run; if(!r||r.ph!=="away"||!c.hp) continue; sig.push(c.s.id+":"+r.until); L.push(line(c.hp.pts,{col:dcol(drvOf(c.s))})); }
+  const k=sig.join(","); if(k===G.tripSig) return; G.tripSig=k; map.getSource("trips").setData(fc(L)); map.getSource("tripsP").setData(fc([])); }

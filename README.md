@@ -6,6 +6,7 @@ Oynamak için `index.html` dosyasını bir web sunucusundan açmak yeterli. Sunu
 
 - `index.html`: oyunun tamamı
 - `fatih.json`: yol ağı, mahalle sınırları ve örnek işletmeler
+- `anayol.json`: bütün İstanbul'un ana yol ağı (OpenStreetMap, ODbL)
 - `istanbul.json`: 39 ilçenin sınırları ve komşulukları (istanbul-sdss projesinden, OpenStreetMap kökenli)
 
 Sokak verisi © OpenStreetMap katkıda bulunanlar (ODbL). İşletme ve rakip firma adları kurgusaldır.

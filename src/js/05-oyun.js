@@ -226,7 +226,7 @@ function layout(){ const nav=$("nav").offsetHeight,h=(G.tab==="map"?$("dock").of
   if(map&&G.tab==="map"&&Math.abs(h-padH)>24&&map.loaded()&&!G.touch&&!G.down){ padH=h; map.setPadding({top:92,bottom:h,left:0,right:0}); } }
 function toast(html,cls=""){ const t=document.createElement("div"); t.className="toast "+cls; t.innerHTML=html; const box=$("toasts"); box.appendChild(t); while(box.children.length>3) box.firstChild.remove(); setTimeout(()=>t.remove(),3100); }
 function floater(ll,txt,sub,col){ if(!map||G.tab!=="map") return; const el=document.createElement("div"); el.className="flt"; if(col) el.style.color=col; el.innerHTML=txt+(sub?`<small>${sub}</small>`:""); const m=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat(ll).addTo(map); setTimeout(()=>m.remove(),1700); }
-function setFollow(v){ G.follow=v; $("fFollow").classList.toggle("on",v); const c=G.cs[G.cur]; if(v&&map&&c) map.easeTo({center:[c.lon,c.lat],zoom:Math.max(map.getZoom(),15),zoom:Math.max(map.getZoom(),15.6),pitch:56,padding:{top:92,bottom:Math.max(padH,0),left:0,right:0},duration:650}); }
+function setFollow(v){ G.follow=v; $("fFollow").classList.toggle("on",v); const c=G.cs[G.cur]; if(v&&map&&c) map.easeTo({center:[c.lon,c.lat],zoom:c.away?Math.min(map.getZoom()<11?11.5:map.getZoom(),13):Math.max(map.getZoom(),15.6),pitch:c.away?35:56,padding:{top:92,bottom:Math.max(padH,0),left:0,right:0},duration:650}); }
 function watch(i){ G.cur=i; setTab("map"); setRoutes(true); setFollow(true); ui(); }
 function refreshPoi(){ if(map&&map.getSource("poi")) map.getSource("poi").setData(poiFC()); }
 function openDlg(kind,data){ let h="";
@@ -262,7 +262,7 @@ function frameBody(ts){
   for(const c of G.cs) moveCourier(c,dt);
   for(const v of G.rv) moveRival(v,dt);
   if(G.tab==="map"){
-    G.meT=(G.meT||0)+dt; if(G.meT>=.04){ G.meT=0; map.getSource("me").setData(fc(G.cs.filter(c=>!c.away).map(c=>{ const i=G.cs.indexOf(c); return {type:"Feature",properties:{b:c.b,img:c.s.vt==="motor"?"moto"+(i%4):"v_"+c.s.vt,n:c.s.name,sel:i===G.cur,shop:inShop(c),sz:c.s.vt==="motor"?1:1.25},geometry:{type:"Point",coordinates:[c.lon,c.lat]}}; }).concat(G.rv.map(v=>({type:"Feature",properties:{b:v.b,img:"rv"+v.r,n:"",sel:false,shop:false,sz:.8,rc:RIV[v.r].col},geometry:{type:"Point",coordinates:[v.lon,v.lat]}}))))); }
+    G.meT=(G.meT||0)+dt; if(G.meT>=.04){ G.meT=0; for(const c of G.cs) if(c.away) placeAway(c); map.getSource("me").setData(fc(G.cs.filter(c=>!c.away||c.hp).map(c=>{ const i=G.cs.indexOf(c); return {type:"Feature",properties:{b:c.b,img:c.s.vt==="motor"?"moto"+(i%4):"v_"+c.s.vt,n:c.s.name,sel:i===G.cur,shop:inShop(c),sz:c.s.vt==="motor"?1:1.25},geometry:{type:"Point",coordinates:[c.lon,c.lat]}}; }).concat(G.rv.map(v=>({type:"Feature",properties:{b:v.b,img:"rv"+v.r,n:"",sel:false,shop:false,sz:.8,rc:RIV[v.r].col},geometry:{type:"Point",coordinates:[v.lon,v.lat]}}))))); }
     const c=G.cs[G.cur]; if(G.follow&&c&&!map.isEasing()&&!G.touch) map.jumpTo({center:[c.lon,c.lat]});
     accR+=dt; if(accR>.07){ accR=0; setRoutes(); }
     dashT+=dt*22; const di=Math.floor(dashT)%DASH.length; if(di!==dashI){ dashI=di; map.setPaintProperty("rtd","line-dasharray",DASH[di]); }
@@ -296,8 +296,8 @@ function calcAway(){ const gone=(Date.now()-(S.last||Date.now()))/1000; S.last=D
   return {gain,n,t:gone>=3600?Math.floor(gone/3600)+" saat "+Math.floor(gone%3600/60)+" dakika":Math.floor(gone/60)+" dakika"}; }
 function start(hot){
   if(hot&&hot.v) loadState(hot);
-  Promise.all([fetch("fatih.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }),fetch("istanbul.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async ([d,il])=>{
-    D=d; IL=il; buildGraph();
+  Promise.all([fetch("fatih.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }),fetch("istanbul.json").then(r=>r.ok?r.json():null).catch(()=>null),fetch("anayol.json").then(r=>r.ok?r.json():null).catch(()=>null)]).then(async ([d,il,hw])=>{
+    D=d; IL=il; buildGraph(); if(hw) try{ buildHW(hw); }catch(e){ console.error(e); HN=0; }
     $("bootTx").textContent="Kayıt yükleniyor…"; await wait(cloudInit(),6000); const cs=await wait(cloudLoad(),6000);
     if(cs&&(cs.v===2||cs.v===3)&&((S.delivered===0&&S.couriers.length===1&&S.t<5)||(cs.last||0)>(S.last||0))) loadState(cs);
     try{ await Promise.race([Promise.all([document.fonts.load('600 14px "Barlow Condensed"'),document.fonts.load('700 14px "Barlow Condensed"'),document.fonts.load('500 14px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
@@ -341,7 +341,7 @@ function act(e){ const b=e.target.closest("button"); if(!b||b.disabled) return; 
   else if(d.a==="thback"){ G.thread=null; ui(); }
   else if(d.a==="chclaim") chClaim();
   else if(d.a==="gfx"){ S.gfx=S.gfx===0?1:0; applySky(true); ui(); save(1); }
-  else if(d.c!=null){ G.cur=+d.c; setRoutes(true); if(!G.cs[G.cur].away) setFollow(true); ui(); }
+  else if(d.c!=null){ G.cur=+d.c; setRoutes(true); if(!G.cs[G.cur].away||G.cs[G.cur].hp) setFollow(true); ui(); }
   else if(d.mode){ S.rules.mode=d.mode; emit("rule"); ui(); }
   else if(d.kind){ S.rules.kinds[d.kind]=S.rules.kinds[d.kind]?0:1; emit("rule"); ui(); }
   else if(d.rad){ S.rules.radius=Math.max(1,Math.min(4,S.rules.radius+ +d.rad)); emit("rule"); ui(); }
